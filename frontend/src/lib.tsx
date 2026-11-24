@@ -115,11 +115,11 @@ export function Provider({ children }: any) {
     ])
       .then(([c, u, v, cat]) => {
         setConfig(c);
-        document.title = c.name + " · Repuestos y accesorios";
+        document.title = c.name + (c.AULA_ENABLED ? " · Aula de auditoría" : " · Repuestos y accesorios");
         setUser(u);
         setVehicles(v);
         setCategories(cat);
-        if (u)
+        if (u && !c.AULA_ENABLED)
           api("/account").then((a) => {
             setGarage(a.garage.map((v: any) => v.id));
             setVehicle(a.garage.find((v: any) => v.active)?.id || null);

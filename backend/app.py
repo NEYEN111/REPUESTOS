@@ -11,6 +11,28 @@ from backend.services import catalog,customers,orders,inventory,suppliers,report
 from backend.services.payments import provider
 from backend.services import agent_data,agents
 
+AULA = os.getenv('RODA_AULA') == '1'
+AULA_ROUTES = {
+    'GET': {
+        '/', '/aula.html', '/aula.js', '/aula.css', '/gestion/movimientos', '/gestion/auditoria',
+        '/api/health', '/api/config', '/api/auth/me', '/api/vehicles', '/api/categories',
+        '/api/admin/list/inventory', '/api/admin/list/movements', '/api/admin/audit',
+    },
+    'POST': {
+        '/api/auth/login', '/api/auth/logout', '/api/admin/inventory',
+        '/api/admin/operations/inventory/1/count',
+    },
+}
+
+
+def classroom_route(method, path):
+    if method == 'HEAD':
+        method = 'GET'
+    if path in AULA_ROUTES.get(method, ()):
+        return True
+    return method == 'GET' and (path.startswith(('/assets/', '/media/fonts/'))
+                                or (path.startswith('/api/admin/audit/') and path.rsplit('/', 1)[-1].isdigit()))
+
 def capture_window(stamp):
     hour,minute=int(stamp[11:13]),int(stamp[14:16])
     if hour==23 and minute==59: return stamp[:10]+'-close'
@@ -31,6 +53,9 @@ async def expiration_loop(last_capture=None):
         except Exception: logging.exception('No se pudo actualizar el cierre operativo.')
 @asynccontextmanager
 async def lifespan(app):
+    if AULA:
+        yield
+        return
     init_db()
     assistant.init()
     agent_data.init()
@@ -58,6 +83,8 @@ async def integrity_error(request,exc): return JSONResponse({'detail':'Los datos
 async def validation_error(request,exc): return JSONResponse({'detail':'Revisa los campos obligatorios y sus formatos.'},status_code=422)
 @app.middleware('http')
 async def secure_headers(request,call_next):
+    if AULA and not classroom_route(request.method, request.url.path):
+        return JSONResponse({'detail': 'Esta ruta no está disponible en el aula.'}, status_code=404)
     if request.method not in ['GET','HEAD','OPTIONS']:
         origin=request.headers.get('origin')
         if origin:
@@ -90,9 +117,14 @@ async def secure_headers(request,call_next):
         if action:
             from backend.services.security_events import record
             try:
-                await asyncio.to_thread(record, action, route, getattr(request.state,'user_id',None),
-                                        status=response.status_code, method=request.method,
-                                        role=getattr(request.state,'user_role',None))
+                event_id, alert_id = await asyncio.to_thread(
+                    record, action, route, getattr(request.state,'user_id',None),
+                    status=response.status_code, method=request.method, role=getattr(request.state,'user_role',None),
+                )
+                if AULA and action == 'permiso_denegado' and route == '/api/admin/inventory':
+                    response.headers['X-RODA-Audit-Event'] = str(event_id)
+                    if alert_id is not None:
+                        response.headers['X-RODA-Audit-Alert'] = str(alert_id)
             except DatabaseError as exc:
                 logging.error('No se pudo guardar un evento de seguridad (%s).', type(exc).__name__)
     return response
@@ -130,7 +162,7 @@ def session_response(response,result,request,max_age=604800):
     response.set_cookie('session',token,httponly=True,samesite='lax',secure=secure,max_age=max_age)
     return u
 @app.get('/api/config')
-def get_config(): return {**config(), 'ASSISTANT_ENABLED': assistant.enabled(), 'DEMO_ACCESS_ENABLED':customers.demo_enabled()}
+def get_config(): return {**config(), 'ASSISTANT_ENABLED': assistant.enabled(), 'DEMO_ACCESS_ENABLED':customers.demo_enabled(), 'AULA_ENABLED': AULA}
 @app.get('/api/health')
 def health(): return {'ok':True}
 @app.post('/api/auth/login')
@@ -588,6 +620,8 @@ DIST=ROOT/'frontend/dist'
 @app.get('/{path:path}')
 def frontend(path:str):
     if path.startswith('api/'): raise HTTPException(404,'Ruta no encontrada.')
+    if AULA and not path:
+        path = 'aula.html'
     file=(DIST/path).resolve()
     if file.is_relative_to(DIST.resolve()) and file.is_file(): return FileResponse(file)
     if (DIST/'index.html').exists(): return FileResponse(DIST/'index.html')

@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: roda-aula-auditoria
+    runtime: python
+    plan: free
+    region: oregon
+    branch: codex/aula-auditoria
+    buildCommand: pip install -r requirements.txt && npm ci --prefix frontend && npm run build --prefix frontend
+    startCommand: python aula_render.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.10
+      - key: AULA_ADMIN_PASSWORD
+        generateValue: true
+      - key: AULA_CLIENTE_PASSWORD
+        generateValue: true

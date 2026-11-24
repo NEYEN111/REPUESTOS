@@ -81,8 +81,10 @@ const SECTIONS: any = {
   marcas: ["Marcas", "brands", Tags],
 };
 export function AdminLayout() {
-  const { user } = useStore();
+  const { user, config } = useStore();
   const location = useLocation();
+  if (config.AULA_ENABLED && user?.role !== "admin")
+    return <div className="container page"><Empty title="Acceso exclusivo del administrador del aula" text="Ingresa con la cuenta de práctica para ver la evidencia." action={<a className="button" href="/aula.html">Volver al aula</a>} /></div>;
   if (!user) return <Navigate to={"/ingresar?next=" + encodeURIComponent(location.pathname + location.search)} replace />;
   if (!["admin", "empleado"].includes(user.role)) return <div className="container page"><Empty title="Esta sección es para el equipo de la tienda" text="Tu cuenta tiene acceso a compras, pedidos y cotizaciones." action={<Link className="button" to="/cuenta">Ir a mi cuenta</Link>} /></div>;
   if (user.role !== "admin" && ["finanzas", "configuracion", "pagos", "calidad", "auditoria", "ml", "agentes"].includes(location.pathname.split("/")[2])) return <div className="container page"><Empty title="Acceso exclusivo del administrador" text="Puedes continuar con los pedidos, productos e inventario desde el menú de gestión." action={<Link className="button" to="/gestion">Ir al resumen</Link>} /></div>;

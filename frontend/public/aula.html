@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="es-PE"><head><meta charset="utf-8"><meta name="roda-aula" content="fase-2"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RODA · Aula de inventario</title><link rel="stylesheet" href="/aula.css"><script src="/aula.js" defer></script></head>
+<body><header><strong>RODA <i>/</i></strong><span>Aula de auditoría · demostración</span><nav class="aula-nav" aria-label="Gestión de RODA"><a id="audit-nav" href="/gestion/auditoria" hidden>Auditoría</a></nav></header>
+<main><h1>Inventario y permisos</h1><p class="lead">Filtro de aceite de práctica · <b>AUD-FIL-01</b></p><p>Los movimientos y rechazos se registran en la base de práctica del aula.</p>
+<section><h2>Sesión del aula</h2><form id="login"><label>Cuenta<select id="role"><option value="admin">Administrador</option><option value="cliente">Cliente</option></select></label><label>Contraseña del aula<input type="password" id="password" autocomplete="current-password" maxlength="128" required></label><button>Ingresar</button></form><p id="session" aria-live="polite"></p><button id="leave" class="secondary" hidden>Cerrar sesión</button></section>
+<section id="work" hidden><h2 id="heading"></h2><p id="instruction"></p>
+<form id="adjust"><label>Movimiento<select id="kind"><option value="ingreso">Ingreso</option><option value="merma">Merma</option></select></label>
+<label>Unidades<input id="units" type="number" min="1" step="1" value="3" required></label><label class="grow">Motivo<input id="reason" minlength="5" maxlength="150" required value="Ingreso para exposición"></label><button id="send">Registrar</button></form>
+<p id="outcome" role="status"></p></section>
+<section id="evidence" hidden><h2>Stock y kardex</h2><div class="metrics"><div>Stock<strong id="stock"></strong></div><div>Reservado<strong id="reserved"></strong></div><div>Movimientos<strong id="count"></strong></div></div>
+<div class="actions"><a class="aula-link" href="/gestion/movimientos?product=1&amp;origen=aula">Ver kardex de AUD-FIL-01</a><button id="baseline">Guardar referencia para D2</button><button class="secondary" id="refresh">Consultar de nuevo</button><button class="secondary" id="restore">Volver a 10 unidades</button></div>
+<p id="comparison" aria-live="polite"></p>
+<p id="audit-action" hidden><a id="audit-event" class="aula-link" href="/gestion/auditoria">Ver rechazo en Auditoría</a> <a id="audit-alert" class="aula-link" href="/gestion/auditoria?resultado=alerta">Ver alertas en Auditoría</a></p>
+<table><caption>Últimos movimientos del producto</caption><thead><tr><th>Fecha y hora (Lima)</th><th>Motivo</th><th>Responsable</th><th>Cambio</th><th>Antes</th><th>Después</th></tr></thead><tbody id="ledger"></tbody></table></section>
+<p id="error" role="alert"></p></main></body></html>
