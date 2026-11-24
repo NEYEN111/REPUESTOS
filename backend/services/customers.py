@@ -1,6 +1,6 @@
 import hashlib,hmac,secrets,json,re
 from datetime import datetime,timedelta
-from backend.db import transaction,one,rows,now,audit
+from backend.db import transaction,one,rows,now,audit,is_postgres
 from backend.services.assistant_config import env_value
 
 def password_hash(password):
@@ -12,7 +12,7 @@ def verify(password,encoded):
 def public_user(u): return {k:v for k,v in u.items() if k!='password_hash'}
 
 def demo_enabled():
-    return env_value('DEMO_ACCESS_ENABLED').lower() in {'true', '1', 'yes', 'on'}
+    return not is_postgres() and env_value('DEMO_ACCESS_ENABLED').lower() in {'true', '1', 'yes', 'on'}
 
 def demo_login(role):
     """Temporary, explicitly enabled classroom access to the seeded accounts."""

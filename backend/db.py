@@ -30,8 +30,8 @@ try:
 except ImportError:
     psycopg = None
 
-IntegrityError = psycopg.IntegrityError if psycopg else sqlite3.IntegrityError
-DatabaseError = psycopg.Error if psycopg else sqlite3.Error
+IntegrityError = psycopg.IntegrityError if psycopg and DATABASE_URL else sqlite3.IntegrityError
+DatabaseError = psycopg.Error if psycopg and DATABASE_URL else sqlite3.Error
 
 
 class _CompatRow(dict):
@@ -203,7 +203,7 @@ def one(c, sql, args=()):
     r=c.execute(sql,args).fetchone()
     return dict(r) if r else None
 def audit(c, entity, entity_id, action, user_id=None, actor='usuario', detail=None):
-    c.execute('INSERT INTO audit(entity,entity_id,action,user_id,actor,detail,created_at) VALUES(?,?,?,?,?,?,?)',(entity,str(entity_id),action,user_id,actor,json.dumps(detail or {},ensure_ascii=False),now()))
+    return c.execute('INSERT INTO audit(entity,entity_id,action,user_id,actor,detail,created_at) VALUES(?,?,?,?,?,?,?)',(entity,str(entity_id),action,user_id,actor,json.dumps(detail or {},ensure_ascii=False),now())).lastrowid
 
 
 def table_columns(c, table):

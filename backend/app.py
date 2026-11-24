@@ -73,14 +73,37 @@ async def secure_headers(request,call_next):
                 return JSONResponse({'detail':'Origen no autorizado.'},status_code=403)
     response=await call_next(request)
     response.headers['X-Content-Type-Options']='nosniff';response.headers['Referrer-Policy']='same-origin'
+    response.headers['X-Frame-Options']='DENY'
+    response.headers['Content-Security-Policy']="frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
     if request.url.path.startswith('/api') or response.headers.get('content-type','').startswith('text/html'):
         response.headers['Cache-Control']='no-store'
+    if request.method in ('POST','PUT','PATCH','DELETE'):
+        route = getattr(request.scope.get('route'), 'path', None)
+        action = None
+        if route == '/api/auth/login':
+            if response.status_code == 200:
+                action = 'ingreso_aceptado'
+            elif response.status_code in (400,401,403,422):
+                action = 'ingreso_rechazado'
+        elif response.status_code == 403 and route:
+            action = 'permiso_denegado'
+        if action:
+            from backend.services.security_events import record
+            try:
+                await asyncio.to_thread(record, action, route, getattr(request.state,'user_id',None),
+                                        status=response.status_code, method=request.method,
+                                        role=getattr(request.state,'user_role',None))
+            except DatabaseError as exc:
+                logging.error('No se pudo guardar un evento de seguridad (%s).', type(exc).__name__)
     return response
 def current_user(request:Request):
     token=request.cookies.get('session','')
     if token.startswith('demo_') and not customers.demo_enabled(): return None
     with connect() as c:
         u=one(c,'SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires_at>?',(token,now()))
+        if u:
+            request.state.user_id = u['id']
+            request.state.user_role = u['role']
         return customers.public_user(u) if u else None
 def require_user(u=Depends(current_user)):
     if not u: raise HTTPException(401,'Inicia sesión para continuar.')
@@ -101,6 +124,8 @@ def owner(record,u,token=''):
     raise HTTPException(403,'No tienes acceso a este registro.')
 def session_response(response,result,request,max_age=604800):
     token,u=result
+    request.state.user_id = u['id']
+    request.state.user_role = u['role']
     secure=request.headers.get('x-forwarded-proto',request.url.scheme).split(',')[0].strip().lower()=='https'
     response.set_cookie('session',token,httponly=True,samesite='lax',secure=secure,max_age=max_age)
     return u
@@ -403,6 +428,18 @@ LISTS={
  'payments':('SELECT p.*,o.code,o.customer_name FROM payments p JOIN orders o ON o.id=p.order_id','created_at'),
  'alerts':('SELECT a.*,p.sku,p.name,p.stock-p.reserved available,p.minimum FROM alerts a JOIN products p ON p.id=a.product_id','created_at'),
  'vehicles':('SELECT * FROM vehicles','id'), 'categories':('SELECT * FROM categories','id'), 'brands':('SELECT * FROM brands','id')}
+@app.get('/api/admin/audit')
+def audit_entries(q:str='',result:str='',page:int=1,u=Depends(admin)):
+    from backend.services.audit_trail import list_events
+    return list_events(q,result,page)
+
+@app.get('/api/admin/audit/{event_id}')
+def audit_entry(event_id:int,u=Depends(admin)):
+    from backend.services.audit_trail import get_event
+    event = get_event(event_id)
+    if event is None: raise HTTPException(404,'No encontramos ese evento en la bitácora.')
+    return event
+
 @app.get('/api/admin/list/{entity}')
 def listing(entity:str,q:str='',status:str='',sort:str='',direction:str='desc',page:int=1,limit:int=15,product_id:int|None=None,start:str='',end:str='',u=Depends(staff)):
     if entity not in LISTS: raise HTTPException(404,'Sección no encontrada.')

@@ -20,6 +20,7 @@ import { Forecasts, ModelEvaluation, HistoryQuality } from './ml';
 import { MLLaboratory } from './ml-lab';
 import { MLAutomation } from './ml-automation';
 import { AgentsWorkspace } from './agents';
+import { AuditWorkspace } from './audit-workspace';
 import './ml.css';
 function Entry() {
   const { user } = useStore();
@@ -64,6 +65,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="productos/:id" element={<ProductEditor />} />
             <Route path="finanzas" element={<Finance />} />
             <Route path="configuracion" element={<Settings />} />
+            <Route path="auditoria" element={<AuditWorkspace />} />
             <Route path="inventario" element={<InventoryWorkspace />} />
             <Route path="envios" element={<ShipmentsWorkspace />} />
             <Route path="calidad" element={<DataQuality />} />

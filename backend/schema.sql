@@ -23,6 +23,9 @@ CREATE TABLE IF NOT EXISTS complaints(id INTEGER PRIMARY KEY,code TEXT NOT NULL 
 CREATE TABLE IF NOT EXISTS events(id INTEGER PRIMARY KEY,type TEXT NOT NULL,product_id INTEGER REFERENCES products(id),vehicle_id INTEGER REFERENCES vehicles(id),user_id INTEGER REFERENCES users(id),session_id TEXT NOT NULL,payload TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS alerts(id INTEGER PRIMARY KEY,product_id INTEGER UNIQUE REFERENCES products(id),type TEXT NOT NULL DEFAULT 'stock_bajo',message TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'activa',created_at TEXT NOT NULL,resolved_at TEXT);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY,entity TEXT NOT NULL,entity_id TEXT NOT NULL,action TEXT NOT NULL,user_id INTEGER REFERENCES users(id),actor TEXT NOT NULL DEFAULT 'usuario',detail TEXT NOT NULL DEFAULT '{}',created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS audit_alert_events(alert_id INTEGER NOT NULL REFERENCES audit(id) ON DELETE CASCADE,event_id INTEGER NOT NULL REFERENCES audit(id) ON DELETE CASCADE,PRIMARY KEY(alert_id,event_id));
+CREATE INDEX IF NOT EXISTS idx_audit_alert_event ON audit_alert_events(event_id);
+CREATE INDEX IF NOT EXISTS idx_audit_security_window ON audit(entity_id,action,created_at) WHERE entity='seguridad';
 CREATE TABLE IF NOT EXISTS daily_stock(id INTEGER PRIMARY KEY,product_id INTEGER REFERENCES products(id),date TEXT NOT NULL,stock INTEGER NOT NULL,demand INTEGER NOT NULL,stockout INTEGER NOT NULL DEFAULT 0,UNIQUE(product_id,date));
 CREATE INDEX IF NOT EXISTS idx_orders_date ON orders(created_at);
 CREATE INDEX IF NOT EXISTS idx_events_date ON events(created_at,type);
