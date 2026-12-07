@@ -14,7 +14,9 @@ from backend.services import agent_data,agents
 AULA = os.getenv('RODA_AULA') == '1'
 AULA_ROUTES = {
     'GET': {
-        '/', '/aula.html', '/aula.js', '/aula.css', '/gestion/movimientos', '/gestion/auditoria',
+        '/', '/aula.html', '/aula.js', '/aula.css',
+        '/evaluacion.html', '/evaluacion.js', '/evaluacion.css', '/owasp-auditoria.json',
+        '/gestion/movimientos', '/gestion/auditoria',
         '/api/health', '/api/config', '/api/auth/me', '/api/vehicles', '/api/categories',
         '/api/admin/list/inventory', '/api/admin/list/movements', '/api/admin/audit',
     },

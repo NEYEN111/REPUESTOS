@@ -1,0 +1,1111 @@
+{
+  "title": "Evaluación OWASP de RODA",
+  "standard": "OWASP Top 10:2025",
+  "guide": "WSTG v4.2",
+  "scope": "Copia local de aula con cuentas y datos de práctica. Los resultados se transcriben de la matriz de revisión y de sus evidencias registradas.",
+  "note": "El estado “Conforme” describe el resultado del escenario documentado. No significa que se haya ejecutado un escaneo automático completo. Las pruebas con ZAP se identifican por caso. La revisión de HTTPS real y la aprobación independiente de la compilación quedaron parciales o fuera del alcance local.",
+  "summary": {
+    "Conforme": 43,
+    "Parcial": 2,
+    "No aplica": 5,
+    "Vulnerable": 0
+  },
+  "categories": [
+    {
+      "id": "A01",
+      "name": "Control de acceso roto",
+      "cases": [
+        {
+          "id": "A01-01",
+          "wstg": "ATHZ-02",
+          "area": "Gestión e inventario",
+          "objective": "El servidor exige el permiso de gestión al consultar o modificar existencias.",
+          "tools": [
+            "Prueba funcional Python",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "Administrador autorizado y cliente autenticado rechazado con HTTP 403. El intento del cliente conservó el saldo y el número de movimientos.",
+          "evidence": [
+            "CH",
+            "D2",
+            "permiso-cliente",
+            "ingreso",
+            "merma"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": {
+            "label": "Abrir demo de permisos",
+            "url": "/aula.html#d2"
+          }
+        },
+        {
+          "id": "A01-02",
+          "wstg": "ATHZ-04",
+          "area": "Pedidos del cliente",
+          "objective": "Cada cuenta puede consultar únicamente los pedidos que le corresponden.",
+          "tools": [
+            "Prueba funcional Python",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "La cuenta titular abrió su pedido. Otra cuenta de prueba obtuvo una lista propia vacía y recibió 403 al consultar el pedido de la primera.",
+          "evidence": [
+            " ",
+            "propiedad"
+          ],
+          "finding": "H01",
+          "severity": "Alta",
+          "cause": "La ruta de reintentos recuperaba el pedido solo por su clave y la comprobación de titularidad aceptaba el token sin distinguir pedidos de cuenta e invitados.",
+          "remediation": "El servicio exige coincidencia de cuenta o contexto de invitado para devolver un pedido anterior. Los pedidos asociados a cuentas exigen su titular o un rol autorizado.",
+          "demo": null
+        },
+        {
+          "id": "A01-03",
+          "wstg": "ATHZ-04",
+          "area": "Vouchers de pago",
+          "objective": "La descarga exige permiso sobre el pedido asociado al comprobante.",
+          "tools": [
+            "Prueba funcional Python",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "El servidor verificó la titularidad antes de servir el voucher. El titular recibió una imagen WebP y la segunda cuenta recibió 403.",
+          "evidence": [
+            "voucher"
+          ],
+          "finding": "H01",
+          "severity": "Alta",
+          "cause": "La ruta de reintentos recuperaba el pedido solo por su clave y la comprobación de titularidad aceptaba el token sin distinguir pedidos de cuenta e invitados.",
+          "remediation": "El servicio exige coincidencia de cuenta o contexto de invitado para devolver un pedido anterior. Los pedidos asociados a cuentas exigen su titular o un rol autorizado.",
+          "demo": null
+        },
+        {
+          "id": "A01-04",
+          "wstg": "ATHZ-03",
+          "area": "Funciones de administración",
+          "objective": "El permiso de empleado no equivale al permiso de administrador.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El empleado pudo leer inventario (200). El mismo perfil recibió 403 al consultar la auditoría, reservada al administrador.",
+          "evidence": [
+            "empleado-admin"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A01-05",
+          "wstg": "SESS-05",
+          "area": "Ajustes de inventario",
+          "objective": "Revisar las defensas del servidor para escrituras iniciadas desde otro origen.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Para escrituras de navegador se compara el origen con el de la aplicación y se rechaza tráfico marcado cross-site. El caso de formulario externo recibió 403; las escrituras de la demo local funcionaron.",
+          "evidence": [
+            "CH",
+            "guardia-externa",
+            "ingreso"
+          ],
+          "finding": "H02",
+          "severity": "Media",
+          "cause": "La lógica de origen admitía orígenes adicionales y consultaba cabeceras de proxy en un servidor que solo necesita loopback.",
+          "remediation": "La copia contrasta el origen de la solicitud con el de la aplicación y rechaza las escrituras que el navegador marca como cross-site. La cookie usa el esquema de la solicitud.",
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A02",
+      "name": "Configuración de seguridad incorrecta",
+      "cases": [
+        {
+          "id": "A02-01",
+          "wstg": "CONF-02",
+          "area": "Configuración de despliegue",
+          "objective": "Comprobar que el perfil auditado usa opciones de producción y limita diagnósticos públicos.",
+          "tools": [
+            "Revisión de código",
+            "OWASP ZAP"
+          ],
+          "status": "Conforme",
+          "result": "En el perfil de aula se deshabilitaron el esquema público y las vistas de documentación. La página local respondió 200 en la observación pasiva.",
+          "evidence": [
+            "Z",
+            "diagnosticos"
+          ],
+          "finding": "H03",
+          "severity": "Baja",
+          "cause": "FastAPI habilitaba su documentación por defecto. La ruta web podía servir cualquier archivo existente dentro del directorio compilado. No se observó una descarga de datos privados.",
+          "remediation": "Se desactivaron los diagnósticos públicos y se delimitaron los recursos entregados por el frontend. Se inventariaron ambos directorios públicos.",
+          "demo": null
+        },
+        {
+          "id": "A02-02",
+          "wstg": "CONF-03",
+          "area": "Archivos servidos",
+          "objective": "Verificar que la publicación excluye archivos de entorno y configuraciones internas.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Se inspeccionaron las raíces públicas de esta copia. El directorio de la base, las claves de aula y las fuentes del backend quedan fuera de esas raíces. Se restringieron las extensiones y los recursos que sirve la ruta del frontend.",
+          "evidence": [
+            "PUB"
+          ],
+          "finding": "H03",
+          "severity": "Baja",
+          "cause": "FastAPI habilitaba su documentación por defecto. La ruta web podía servir cualquier archivo existente dentro del directorio compilado. No se observó una descarga de datos privados.",
+          "remediation": "Se desactivaron los diagnósticos públicos y se delimitaron los recursos entregados por el frontend. Se inventariaron ambos directorios públicos.",
+          "demo": null
+        },
+        {
+          "id": "A02-03",
+          "wstg": "CONF-04",
+          "area": "Artefactos de despliegue",
+          "objective": "Comprobar que respaldos y exportaciones internas no se sirven como archivos públicos.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "El inventario de los directorios servidos identifica los archivos públicos. Las copias de seguridad, las bases y el paquete de evidencias están fuera de ellos.",
+          "evidence": [
+            "PUB"
+          ],
+          "finding": "H03",
+          "severity": "Baja",
+          "cause": "FastAPI habilitaba su documentación por defecto. La ruta web podía servir cualquier archivo existente dentro del directorio compilado. No se observó una descarga de datos privados.",
+          "remediation": "Se desactivaron los diagnósticos públicos y se delimitaron los recursos entregados por el frontend. Se inventariaron ambos directorios públicos.",
+          "demo": null
+        },
+        {
+          "id": "A02-04",
+          "wstg": "CONF-07",
+          "area": "HTTPS en Render",
+          "objective": "Verificar la política HSTS en las respuestas HTTPS incluidas en el alcance.",
+          "tools": [
+            "OWASP ZAP"
+          ],
+          "status": "No aplica",
+          "result": "La copia escucha por HTTP en la interfaz local. La comprobación de HSTS corresponde a una respuesta HTTPS del despliegue.",
+          "evidence": [
+            "ENT"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A02-05",
+          "wstg": "CLNT-09",
+          "area": "Pantallas autenticadas",
+          "objective": "Revisar la política que impide incrustar páginas sensibles en sitios no autorizados.",
+          "tools": [
+            "Revisión de código",
+            "OWASP ZAP"
+          ],
+          "status": "Conforme",
+          "result": "La respuesta añadió frame-ancestors 'none' y X-Frame-Options DENY. ZAP observó las cabeceras en el documento HTML y en la ruta de gestión.",
+          "evidence": [
+            "A",
+            "Z",
+            "cabeceras"
+          ],
+          "finding": "H04",
+          "severity": "Media",
+          "cause": "La respuesta HTML inicial carecía de CSP y X-Frame-Options. La primera política añadió restricciones de marcos y ZAP señaló directivas pendientes.",
+          "remediation": "La política final restringe scripts y conexiones al origen propio, bloquea marcos y objetos e impide bases externas. Permite atributos de estilo en línea que utiliza la interfaz.",
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A03",
+      "name": "Fallos de la cadena de suministro de software",
+      "cases": [
+        {
+          "id": "A03-01",
+          "wstg": "Complementaria",
+          "area": "Dependencias de Python",
+          "objective": "Examinar restricciones de versión y reproducibilidad del manifiesto del backend.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Se fijaron las 23 versiones presentes en el entorno Python del aula. La instalación depende también de la plataforma y de la disponibilidad de los paquetes.",
+          "evidence": [
+            "PY",
+            "LOCK"
+          ],
+          "finding": "H05",
+          "severity": "Media",
+          "cause": "PyPI señalaba avisos para certifi, Pillow y python-multipart. npm notificaba una incidencia moderada en Vite, herramienta de compilación.",
+          "remediation": "Se actualizaron esos paquetes y se recompiló el frontend. Se guardaron los inventarios anterior y posterior y las versiones exactas de Python.",
+          "demo": null
+        },
+        {
+          "id": "A03-02",
+          "wstg": "Complementaria",
+          "area": "Dependencias de React",
+          "objective": "Comprobar que la compilación documentada respeta el archivo de bloqueo.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Se instaló el frontend con npm ci sobre el archivo de bloqueo y se compiló. Chrome cargó el archivo JavaScript de esa compilación.",
+          "evidence": [
+            "BUILD",
+            "JS"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A03-03",
+          "wstg": "Complementaria",
+          "area": "Dependencias directas y transitivas",
+          "objective": "Comparar las versiones instaladas en la copia con avisos oficiales de los proveedores.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "El registro de Python señalaba tres paquetes y npm informaba un aviso moderado sobre Vite. Tras actualizar y reconstruir, los dos inventarios finales quedaron sin avisos registrados en las consultas realizadas.",
+          "evidence": [
+            "PY",
+            "PY0",
+            "NPM",
+            "NPM0"
+          ],
+          "finding": "H05",
+          "severity": "Media",
+          "cause": "PyPI señalaba avisos para certifi, Pillow y python-multipart. npm notificaba una incidencia moderada en Vite, herramienta de compilación.",
+          "remediation": "Se actualizaron esos paquetes y se recompiló el frontend. Se guardaron los inventarios anterior y posterior y las versiones exactas de Python.",
+          "demo": null
+        },
+        {
+          "id": "A03-04",
+          "wstg": "Complementaria",
+          "area": "Flujo de compilación",
+          "objective": "Revisar la procedencia de paquetes y los cambios autorizados en archivos de construcción.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Parcial",
+          "result": "Se comprobó el origen declarado y los resúmenes de integridad en el archivo de bloqueo, y se registró la compilación local. No se dispone de una constancia independiente de aprobación del flujo remoto.",
+          "evidence": [
+            "BUILD",
+            "PROV"
+          ],
+          "finding": "H05",
+          "severity": "Media",
+          "cause": "PyPI señalaba avisos para certifi, Pillow y python-multipart. npm notificaba una incidencia moderada en Vite, herramienta de compilación.",
+          "remediation": "Se actualizaron esos paquetes y se recompiló el frontend. Se guardaron los inventarios anterior y posterior y las versiones exactas de Python.",
+          "demo": null
+        },
+        {
+          "id": "A03-05",
+          "wstg": "CLNT-13",
+          "area": "Recursos del navegador",
+          "objective": "Inventariar scripts externos cargados y revisar las medidas de confianza e integridad aplicables.",
+          "tools": [
+            "Revisión de código",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "En la ficha observada, todos los scripts con atributo src procedían del origen local. La política script-src limita ese origen en los documentos servidos.",
+          "evidence": [
+            "JS",
+            "CH",
+            "Z"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A04",
+      "name": "Fallos criptográficos",
+      "cases": [
+        {
+          "id": "A04-01",
+          "wstg": "ATHN-01",
+          "area": "Inicio de sesión",
+          "objective": "Comprobar que las credenciales se envían por HTTPS en el entorno desplegado acordado.",
+          "tools": [
+            "OWASP ZAP",
+            "Navegador / API"
+          ],
+          "status": "No aplica",
+          "result": "El inicio de sesión público sobre HTTPS está fuera del entorno autorizado para esta fase. El formulario de prueba funciona en loopback.",
+          "evidence": [
+            "ENT"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A04-02",
+          "wstg": "CRYP-01",
+          "area": "Transporte del sitio",
+          "objective": "Contrastar la configuración TLS declarada y la conexión normal del navegador.",
+          "tools": [
+            "Revisión de código",
+            "Navegador / API"
+          ],
+          "status": "No aplica",
+          "result": "El servidor local utiliza HTTP. No existe una negociación TLS local de la que se pueda extraer protocolo, cifrado o cadena de certificados.",
+          "evidence": [
+            "ENT"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A04-03",
+          "wstg": "CRYP-03",
+          "area": "Conexión de la aplicación a BD",
+          "objective": "Revisar los requisitos de cifrado del tránsito a la base sin revelar la conexión.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "No aplica",
+          "result": "La copia fuerza SQLite en disco local. No hay conexión de red a Neon en este perfil.",
+          "evidence": [
+            "ENT"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A04-04",
+          "wstg": "SESS-02",
+          "area": "Cookie de sesión",
+          "objective": "Verificar la presencia y adecuación de Secure, HttpOnly y SameSite en HTTPS.",
+          "tools": [
+            "OWASP ZAP",
+            "Navegador / API"
+          ],
+          "status": "Parcial",
+          "result": "El cliente de pruebas en memoria obtuvo Secure, HttpOnly y SameSite=Lax al representar una solicitud HTTPS. Falta la observación de esa cookie en una conexión TLS real.",
+          "evidence": [
+            "atributos-cookie-https-en-memoria"
+          ],
+          "finding": "H02",
+          "severity": "Media",
+          "cause": "La lógica de origen admitía orígenes adicionales y consultaba cabeceras de proxy en un servidor que solo necesita loopback.",
+          "remediation": "La copia contrasta el origen de la solicitud con el de la aplicación y rechaza las escrituras que el navegador marca como cross-site. La cookie usa el esquema de la solicitud.",
+          "demo": null
+        },
+        {
+          "id": "A04-05",
+          "wstg": "CRYP-04",
+          "area": "Contraseñas almacenadas",
+          "objective": "Revisar el esquema de hash de contraseñas en código y cuentas de prueba.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Se comprobaron sal aleatoria, PBKDF2-SHA256 y 600 000 iteraciones para hashes nuevos. Un ingreso correcto actualizó el formato anterior de la cuenta de ensayo.",
+          "evidence": [
+            "hash",
+            "migracion-hash"
+          ],
+          "finding": "H06",
+          "severity": "Media",
+          "cause": "El registro aceptaba desde ocho caracteres. El hash anterior utilizaba PBKDF2-SHA256 con 240 000 iteraciones.",
+          "remediation": "El registro exige 15 caracteres como mínimo. El hash incluye algoritmo y factor de 600 000 iteraciones. Un ingreso válido actualiza el hash anterior.",
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A05",
+      "name": "Inyección",
+      "cases": [
+        {
+          "id": "A05-01",
+          "wstg": "INPV-05",
+          "area": "Búsqueda del catálogo",
+          "objective": "Revisar que las búsquedas se vinculan como parámetros SQL, incluidos filtros.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "La revisión encontró filtros SQL parametrizados y búsqueda textual posterior en Python. El filtro por marca y texto devolvió el producto esperado.",
+          "evidence": [
+            "catalogo"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A05-02",
+          "wstg": "INPV-05",
+          "area": "Tablas de administración",
+          "objective": "Verificar que columnas de orden y entidades dinámicas se eligen de listas permitidas.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Las entidades de los listados se seleccionan de LISTS. Para esos listados, el orden se aplica sobre las claves del resultado en memoria. Se revisó también la selección de campos admitidos en la edición genérica.",
+          "evidence": [
+            "empleado-admin"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A05-03",
+          "wstg": "INPV-01",
+          "area": "Términos de búsqueda",
+          "objective": "Revisar que el término mostrado en la interfaz se trata como texto.",
+          "tools": [
+            "Revisión de código",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "La página de catálogo colocó el término de búsqueda como texto de un encabezado React. Chrome mostró «Resultados para» al buscar Filtro.",
+          "evidence": [
+            "CH",
+            "catalogo"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A05-04",
+          "wstg": "INPV-02",
+          "area": "Campos persistidos de catálogo",
+          "objective": "Verificar que los nombres y descripciones se renderizan como datos.",
+          "tools": [
+            "Revisión de código",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "La ficha inserta nombre y descripción como expresiones de texto de React. Chrome abrió el producto ficticio y verificó su nombre.",
+          "evidence": [
+            "CH",
+            "catalogo-publico"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A05-05",
+          "wstg": "CLNT-01",
+          "area": "Vistas React",
+          "objective": "Revisar usos de inserción directa de HTML y su tratamiento de datos controlados por el usuario.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Se revisaron los sinks de inserción de HTML en el código propio de React y del aula. La evidencia de revisión delimita las carpetas y expresiones buscadas.",
+          "evidence": [
+            "DOM"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A06",
+      "name": "Diseño inseguro",
+      "cases": [
+        {
+          "id": "A06-01",
+          "wstg": "BUSL-01",
+          "area": "Inventario y kardex",
+          "objective": "Verificar reglas de cantidad, stock y reservas en el servidor. Caso de demo D1.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "Ingreso +3 y merma −2 con reserva cero. Los saldos fueron 10, 13 y 11. El ensayo de cantidad cero devolvió 400 sin crear movimientos.",
+          "evidence": [
+            "D1",
+            "ingreso",
+            "merma",
+            "ajuste-no-valido"
+          ],
+          "finding": "H07",
+          "severity": "Baja",
+          "cause": "Las reglas de stock y la transacción ya existían. El identificador y el tipo del motivo no tenían una validación explícita al entrar al servicio, y se registraba la estructura completa del ajuste.",
+          "remediation": "Se validaron el identificador y el motivo y se seleccionaron los campos del detalle. Se comprobó que un fallo posterior revierte el movimiento junto con el saldo.",
+          "demo": {
+            "label": "Abrir demo de inventario",
+            "url": "/aula.html#d1"
+          }
+        },
+        {
+          "id": "A06-02",
+          "wstg": "BUSL-01",
+          "area": "Carrito y checkout",
+          "objective": "Comprobar que los importes dependen del catálogo y reglas del servidor.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El servidor consultó el catálogo para calcular el total de dos unidades de S/ 35.00 con retiro. El pedido registró S/ 70.00.",
+          "evidence": [
+            "total"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A06-03",
+          "wstg": "BUSL-06",
+          "area": "Estados de pedidos",
+          "objective": "Revisar que el flujo impide transiciones que contradicen el estado previo permitido.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "Un pedido pendiente de pago no pasó a preparación. Los cambios de pago siguen su operación específica y los de entrega su secuencia permitida.",
+          "evidence": [
+            "estado-pedido",
+            "pago"
+          ],
+          "finding": "H08",
+          "severity": "Alta",
+          "cause": "La decisión de pago se convertía a booleano automáticamente. La ruta genérica delegaba más transiciones de las necesarias.",
+          "remediation": "La verificación exige una decisión booleana explícita. La ruta de estados separa pago, entrega y cancelación o vencimiento.",
+          "demo": null
+        },
+        {
+          "id": "A06-04",
+          "wstg": "BUSL-06",
+          "area": "Verificación de pagos",
+          "objective": "Verificar que adjuntar un voucher y confirmar un pago son acciones separadas.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El voucher puso el pedido en «pago por verificar». Solo después de la confirmación administrativa pasó a «pagado». La decisión de pago exige un booleano explícito.",
+          "evidence": [
+            "subida",
+            "pago",
+            "decision-de-pago"
+          ],
+          "finding": "H08",
+          "severity": "Alta",
+          "cause": "La decisión de pago se convertía a booleano automáticamente. La ruta genérica delegaba más transiciones de las necesarias.",
+          "remediation": "La verificación exige una decisión booleana explícita. La ruta de estados separa pago, entrega y cancelación o vencimiento.",
+          "demo": null
+        },
+        {
+          "id": "A06-05",
+          "wstg": "BUSL-05",
+          "area": "Recepción de compras",
+          "objective": "Verificar que un segundo registro del mismo ingreso no duplique inventario.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "Se recibió dos veces la misma solicitud de recepción de compra. El identificador de recepción coincidió y el stock subió dos unidades en total.",
+          "evidence": [
+            "recepcion"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A07",
+      "name": "Fallos de autenticación",
+      "cases": [
+        {
+          "id": "A07-01",
+          "wstg": "ATHN-04",
+          "area": "Vistas con sesión",
+          "objective": "Comprobar que el servidor exige una sesión válida para entrar a funciones privadas.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "La función privada de cuenta respondió 401 a la sesión anónima. El control de permisos de inventario distingue además entre cliente y administrador.",
+          "evidence": [
+            "sesion-requerida",
+            "permiso-cliente"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A07-02",
+          "wstg": "ATHN-07",
+          "area": "Registro de clientes",
+          "objective": "Contrastar la política de contraseñas definida con la aplicada en el servidor.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El registro nuevo exige entre 15 y 1024 caracteres en el servidor. La interfaz muestra el mínimo. El caso de 14 fue rechazado y se completó un registro válido.",
+          "evidence": [
+            "registro"
+          ],
+          "finding": "H06",
+          "severity": "Media",
+          "cause": "El registro aceptaba desde ocho caracteres. El hash anterior utilizaba PBKDF2-SHA256 con 240 000 iteraciones.",
+          "remediation": "El registro exige 15 caracteres como mínimo. El hash incluye algoritmo y factor de 600 000 iteraciones. Un ingreso válido actualiza el hash anterior.",
+          "demo": null
+        },
+        {
+          "id": "A07-03",
+          "wstg": "ATHN-10",
+          "area": "Acceso de demostración",
+          "objective": "Identificar si el modo demo está disponible en el entorno y contrastarlo con el acta.",
+          "tools": [
+            "Revisión de código",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "El perfil del aula desactiva el ingreso rápido. La configuración devuelta por el backend confirmó el valor falso y la demo utilizó cuentas con contraseña.",
+          "evidence": [
+            "CH",
+            "demo"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A07-04",
+          "wstg": "SESS-06",
+          "area": "Cierre de sesión",
+          "objective": "Verificar que al cerrar sesión las vistas privadas vuelven a exigir ingreso.",
+          "tools": [
+            "Prueba funcional Python",
+            "Navegador / API"
+          ],
+          "status": "Conforme",
+          "result": "La cuenta cerró la sesión con éxito. La siguiente consulta privada desde ese cliente HTTP recibió 401.",
+          "evidence": [
+            "CH",
+            "logout"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A07-05",
+          "wstg": "SESS-07",
+          "area": "Expiración de sesión",
+          "objective": "Revisar que el servidor comprueba la vigencia de la sesión y rechaza sesiones vencidas.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "Una sesión de ensayo con vencimiento anterior a la consulta recibió 401. La condición de vigencia se evalúa en el servidor.",
+          "evidence": [
+            "expiracion"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A08",
+      "name": "Fallos de integridad del software o de los datos",
+      "cases": [
+        {
+          "id": "A08-01",
+          "wstg": "BUSL-03",
+          "area": "Totales y precios de pedidos",
+          "objective": "Comprobar que los datos finales quedan registrados con valores validados por el servidor.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El total guardado fue 7000 céntimos y coincidió con base más IGV. La línea del pedido conservó el precio unitario del catálogo.",
+          "evidence": [
+            "total"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A08-02",
+          "wstg": "BUSL-03",
+          "area": "Kardex y ajustes",
+          "objective": "Verificar que la actualización de existencias y el movimiento se guardan de forma coherente.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "La aplicación registró la variación y los saldos en el kardex. Una interrupción controlada al guardar la auditoría provocó rollback del ajuste completo.",
+          "evidence": [
+            "K",
+            "actor-kardex",
+            "ajuste-atomico"
+          ],
+          "finding": "H07",
+          "severity": "Baja",
+          "cause": "Las reglas de stock y la transacción ya existían. El identificador y el tipo del motivo no tenían una validación explícita al entrar al servicio, y se registraba la estructura completa del ajuste.",
+          "remediation": "Se validaron el identificador y el motivo y se seleccionaron los campos del detalle. Se comprobó que un fallo posterior revierte el movimiento junto con el saldo.",
+          "demo": null
+        },
+        {
+          "id": "A08-03",
+          "wstg": "BUSL-08",
+          "area": "Carga de vouchers",
+          "objective": "Revisar que la validación del archivo se ejecuta en servidor antes de conservarlo.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El servidor identificó la imagen, comprobó formato y tamaño, y la convirtió a WebP. Un archivo de texto fue rechazado. El titular recuperó el comprobante válido.",
+          "evidence": [
+            "archivo-no-imagen",
+            "subida",
+            "voucher"
+          ],
+          "finding": "H09",
+          "severity": "Media",
+          "cause": "La carga decodificaba la imagen antes de aplicar el límite de dimensiones. La lista de formatos admitidos no se comprobaba explícitamente.",
+          "remediation": "Se revisan formato y dimensiones antes de cargar los píxeles. El servidor guarda una copia WebP de las imágenes admitidas.",
+          "demo": null
+        },
+        {
+          "id": "A08-04",
+          "wstg": "Complementaria",
+          "area": "Distribución de cambios",
+          "objective": "Revisar que los cambios publicados pueden vincularse a una revisión identificable y aprobada.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "No aplica",
+          "result": "Se identificó la base local y se conservaron huellas de la revisión corregida. La aprobación y la correspondencia de un despliegue publicado quedan fuera de esta fase.",
+          "evidence": [
+            "PROV"
+          ],
+          "finding": null,
+          "severity": null,
+          "cause": null,
+          "remediation": null,
+          "demo": null
+        },
+        {
+          "id": "A08-05",
+          "wstg": "BUSL-03",
+          "area": "Importación de catálogo",
+          "objective": "Revisar que la importación conserva la integridad de precios, SKU y referencias al guardar las filas validadas.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El CSV contenía dos filas. Se guardó la válida; la de precio cero quedó indicada como error en la línea 3 y el SKU rechazado no se creó. La atomicidad es por fila.",
+          "evidence": [
+            "csv"
+          ],
+          "finding": "H10",
+          "severity": "Media",
+          "cause": "El aula podía seleccionar excepciones de PostgreSQL aun usando SQLite. La importación devolvía directamente el texto de ciertos errores.",
+          "remediation": "Se alinearon las excepciones con la base activa. El error de persistencia devuelve 503, el inesperado devuelve 500 con referencia y el CSV identifica la fila inválida.",
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A09",
+      "name": "Fallos de registro y alertas de seguridad",
+      "cases": [
+        {
+          "id": "A09-01",
+          "wstg": "Complementaria",
+          "area": "Intentos de inicio de sesión",
+          "objective": "Revisar cobertura del registro de ingresos y rechazos conforme a la política definida.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "La bitácora de seguridad registró ingresos aceptados y rechazados. El administrador puede consultarlos desde Auditoría de operaciones.",
+          "evidence": [
+            "LOG",
+            "eventos",
+            "rechazo-login"
+          ],
+          "finding": "H11",
+          "severity": "Media",
+          "cause": "La bitácora de operaciones existía. Los ingresos habituales y los rechazos administrativos carecían de una entrada específica para revisión en el panel.",
+          "remediation": "Se añadieron eventos de ingreso y permiso denegado y una alerta interna por reiteración. La bitácora omite cuerpos y cookies. La conservación de estos eventos se revisa en cada nueva escritura.",
+          "demo": null
+        },
+        {
+          "id": "A09-02",
+          "wstg": "Complementaria",
+          "area": "Permisos denegados",
+          "objective": "Determinar si un rechazo administrativo deja evidencia útil y sin secretos.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "La respuesta 403 del cliente apareció como permiso_denegado en la auditoría. El intento no generó un movimiento de almacén.",
+          "evidence": [
+            "LOG",
+            "D2",
+            "permiso-cliente",
+            "eventos"
+          ],
+          "finding": "H11",
+          "severity": "Media",
+          "cause": "La bitácora de operaciones existía. Los ingresos habituales y los rechazos administrativos carecían de una entrada específica para revisión en el panel.",
+          "remediation": "Se añadieron eventos de ingreso y permiso denegado y una alerta interna por reiteración. La bitácora omite cuerpos y cookies. La conservación de estos eventos se revisa en cada nueva escritura.",
+          "demo": {
+            "label": "Abrir auditoría del aula",
+            "url": "/gestion/auditoria"
+          }
+        },
+        {
+          "id": "A09-03",
+          "wstg": "Complementaria",
+          "area": "Cambios de inventario",
+          "objective": "Comprobar identificación del actor, hora, motivo y saldo en ajustes nuevos. Caso D1.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El kardex identifica usuario, hora, motivo, variación y saldo. La merma quedó asociada al administrador y pasó de 13 a 11.",
+          "evidence": [
+            "K",
+            "actor-kardex"
+          ],
+          "finding": "H07",
+          "severity": "Baja",
+          "cause": "Las reglas de stock y la transacción ya existían. El identificador y el tipo del motivo no tenían una validación explícita al entrar al servicio, y se registraba la estructura completa del ajuste.",
+          "remediation": "Se validaron el identificador y el motivo y se seleccionaron los campos del detalle. Se comprobó que un fallo posterior revierte el movimiento junto con el saldo.",
+          "demo": null
+        },
+        {
+          "id": "A09-04",
+          "wstg": "Complementaria",
+          "area": "Alertas de seguridad",
+          "objective": "Identificar configuraciones, responsables y canales previstos ante eventos relevantes.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "En el ensayo del servicio, tres rechazos del mismo grupo en diez minutos produjeron una alerta en la bitácora. El responsable previsto es el administrador del aula. El canal es el panel interno.",
+          "evidence": [
+            "alerta"
+          ],
+          "finding": "H11",
+          "severity": "Media",
+          "cause": "La bitácora de operaciones existía. Los ingresos habituales y los rechazos administrativos carecían de una entrada específica para revisión en el panel.",
+          "remediation": "Se añadieron eventos de ingreso y permiso denegado y una alerta interna por reiteración. La bitácora omite cuerpos y cookies. La conservación de estos eventos se revisa en cada nueva escritura.",
+          "demo": null
+        },
+        {
+          "id": "A09-05",
+          "wstg": "Complementaria",
+          "area": "Bitácoras de la aplicación",
+          "objective": "Revisar permisos de lectura, conservación y exclusión de credenciales o tokens.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Un empleado recibió 403 al leer la auditoría. Las entradas de seguridad revisadas omitieron credenciales. Una entrada de ejemplo vencida se purgó al registrar el siguiente evento. La conservación de 30 días se aplica a eventos de seguridad.",
+          "evidence": [
+            "empleado-admin",
+            "bitacora",
+            "conservacion"
+          ],
+          "finding": "H11",
+          "severity": "Media",
+          "cause": "La bitácora de operaciones existía. Los ingresos habituales y los rechazos administrativos carecían de una entrada específica para revisión en el panel.",
+          "remediation": "Se añadieron eventos de ingreso y permiso denegado y una alerta interna por reiteración. La bitácora omite cuerpos y cookies. La conservación de estos eventos se revisa en cada nueva escritura.",
+          "demo": null
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "name": "Manejo inadecuado de condiciones excepcionales",
+      "cases": [
+        {
+          "id": "A10-01",
+          "wstg": "ERRH-01",
+          "area": "Formularios y API",
+          "objective": "Verificar respuesta comprensible y sin datos sensibles ante entradas inválidas.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "El formulario de ajuste rechazó la cantidad cero con 400. El importador indicó la fila inválida. Los fallos internos se canalizan por una respuesta genérica.",
+          "evidence": [
+            "ajuste-no-valido",
+            "csv",
+            "error-inesperado"
+          ],
+          "finding": "H10",
+          "severity": "Media",
+          "cause": "El aula podía seleccionar excepciones de PostgreSQL aun usando SQLite. La importación devolvía directamente el texto de ciertos errores.",
+          "remediation": "Se alinearon las excepciones con la base activa. El error de persistencia devuelve 503, el inesperado devuelve 500 con referencia y el CSV identifica la fila inválida.",
+          "demo": null
+        },
+        {
+          "id": "A10-02",
+          "wstg": "ERRH-02",
+          "area": "Errores inesperados",
+          "objective": "Revisar que el usuario no reciba trazas internas y que exista diagnóstico en el servidor.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Una excepción interna inducida en memoria devolvió 500 con una referencia. El mensaje privado de ensayo quedó fuera del cuerpo de respuesta.",
+          "evidence": [
+            "error-inesperado"
+          ],
+          "finding": "H10",
+          "severity": "Media",
+          "cause": "El aula podía seleccionar excepciones de PostgreSQL aun usando SQLite. La importación devolvía directamente el texto de ciertos errores.",
+          "remediation": "Se alinearon las excepciones con la base activa. El error de persistencia devuelve 503, el inesperado devuelve 500 con referencia y el CSV identifica la fila inválida.",
+          "demo": null
+        },
+        {
+          "id": "A10-03",
+          "wstg": "ERRH-01",
+          "area": "Fallo en un ajuste",
+          "objective": "Comprobar que un ajuste rechazado mantiene iguales el stock y el kardex.",
+          "tools": [
+            "Revisión de código",
+            "Prueba funcional Python"
+          ],
+          "status": "Conforme",
+          "result": "Tras rechazar el ajuste se comparó stock, reservas y número de movimientos. Los tres valores conservaron su estado. También se verificó el rollback ante un fallo posterior.",
+          "evidence": [
+            "ajuste-no-valido",
+            "ajuste-atomico"
+          ],
+          "finding": "H07",
+          "severity": "Baja",
+          "cause": "Las reglas de stock y la transacción ya existían. El identificador y el tipo del motivo no tenían una validación explícita al entrar al servicio, y se registraba la estructura completa del ajuste.",
+          "remediation": "Se validaron el identificador y el motivo y se seleccionaron los campos del detalle. Se comprobó que un fallo posterior revierte el movimiento junto con el saldo.",
+          "demo": null
+        },
+        {
+          "id": "A10-04",
+          "wstg": "Complementaria",
+          "area": "Indisponibilidad de la base",
+          "objective": "Revisar el comportamiento previsto cuando la persistencia no está disponible.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "Una excepción de persistencia controlada produjo 503 y un mensaje de servicio sin detalles internos. Se ejercitó la ruta de error en memoria.",
+          "evidence": [
+            "persistencia"
+          ],
+          "finding": "H10",
+          "severity": "Media",
+          "cause": "El aula podía seleccionar excepciones de PostgreSQL aun usando SQLite. La importación devolvía directamente el texto de ciertos errores.",
+          "remediation": "Se alinearon las excepciones con la base activa. El error de persistencia devuelve 503, el inesperado devuelve 500 con referencia y el CSV identifica la fila inválida.",
+          "demo": null
+        },
+        {
+          "id": "A10-05",
+          "wstg": "Complementaria",
+          "area": "Reintentos en pedidos",
+          "objective": "Examinar cómo se evita un estado parcial o duplicado si se interrumpe el guardado.",
+          "tools": [
+            "Revisión de código"
+          ],
+          "status": "Conforme",
+          "result": "El reintento de un mismo pedido devolvió el mismo identificador y una sola reserva. También se verificó un reintento como invitado con el mismo contexto.",
+          "evidence": [
+            "reintento",
+            "reintento-invitado"
+          ],
+          "finding": "H01",
+          "severity": "Alta",
+          "cause": "La ruta de reintentos recuperaba el pedido solo por su clave y la comprobación de titularidad aceptaba el token sin distinguir pedidos de cuenta e invitados.",
+          "remediation": "El servicio exige coincidencia de cuenta o contexto de invitado para devolver un pedido anterior. Los pedidos asociados a cuentas exigen su titular o un rol autorizado.",
+          "demo": null
+        }
+      ]
+    }
+  ]
+}
