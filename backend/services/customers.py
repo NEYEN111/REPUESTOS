@@ -1,18 +1,29 @@
 import hashlib,hmac,secrets,json,re
 from datetime import datetime,timedelta
-from backend.db import transaction,one,rows,now,audit,is_postgres
+from backend.db import transaction,one,rows,now,audit
 from backend.services.assistant_config import env_value
+
+HASH_ROUNDS = 600_000
 
 def password_hash(password):
     salt=secrets.token_hex(16)
-    return salt+':'+hashlib.pbkdf2_hmac('sha256',password.encode(),salt.encode(),240000).hex()
+    digest=hashlib.pbkdf2_hmac('sha256',password.encode(),salt.encode(),HASH_ROUNDS).hex()
+    return f'pbkdf2_sha256:{HASH_ROUNDS}:{salt}:{digest}'
 def verify(password,encoded):
-    salt,digest=encoded.split(':')
-    return hmac.compare_digest(hashlib.pbkdf2_hmac('sha256',password.encode(),salt.encode(),240000).hex(),digest)
+    if not isinstance(password,str) or len(password)>1024: return False
+    parts=encoded.split(':')
+    if len(parts)==2:
+        salt,digest=parts
+        rounds=240000
+    elif len(parts)==4 and parts[:2]==['pbkdf2_sha256',str(HASH_ROUNDS)]:
+        salt,digest=parts[2:]
+        rounds=HASH_ROUNDS
+    else: return False
+    return hmac.compare_digest(hashlib.pbkdf2_hmac('sha256',password.encode(),salt.encode(),rounds).hex(),digest)
 def public_user(u): return {k:v for k,v in u.items() if k!='password_hash'}
 
 def demo_enabled():
-    return not is_postgres() and env_value('DEMO_ACCESS_ENABLED').lower() in {'true', '1', 'yes', 'on'}
+    return env_value('DEMO_ACCESS_ENABLED').lower() in {'true', '1', 'yes', 'on'}
 
 def demo_login(role):
     """Temporary, explicitly enabled classroom access to the seeded accounts."""
@@ -27,16 +38,19 @@ def demo_login(role):
         audit(c,'users',u['id'],'demo_login',u['id'],detail={'role':role,'access':'demostracion'})
         return token,public_user(u)
 def login(email,password,admin=False):
+    if not isinstance(email,str): raise ValueError('Correo o contraseña incorrectos.')
     with transaction() as c:
         u=one(c,'SELECT * FROM users WHERE email=?',(email.strip().lower(),))
         if not u or not verify(password,u['password_hash']): raise ValueError('Correo o contraseña incorrectos.')
         if admin and u['role']=='cliente': raise ValueError('Esta cuenta no tiene acceso al panel.')
+        if u['password_hash'].count(':')==1:
+            c.execute('UPDATE users SET password_hash=? WHERE id=?',(password_hash(password),u['id']))
         token=secrets.token_urlsafe(32)
         c.execute('INSERT INTO sessions VALUES(?,?,?)',(token,u['id'],(datetime.fromisoformat(now())+timedelta(days=7)).isoformat()))
         return token,public_user(u)
 def register(d):
     if not d.get('consent'): raise ValueError('Debes aceptar el tratamiento de tus datos personales.')
-    if len(d.get('password',''))<8: raise ValueError('La contraseña debe tener al menos 8 caracteres.')
+    if not isinstance(d.get('password'),str) or not 15<=len(d['password'])<=1024: raise ValueError('Ingresa entre 15 y 1024 caracteres de contraseña.')
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',d.get('email','')): raise ValueError('Ingresa un correo válido.')
     if not d.get('name','').strip(): raise ValueError('Ingresa tu nombre.')
     with transaction() as c:

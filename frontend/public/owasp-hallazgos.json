@@ -1,0 +1,1278 @@
+{
+  "title": "Hallazgos y mitigaciones",
+  "sourceNote": "Resumen estructurado de hallazgos, pasos y resultados registrados en la revisión local Fase 3. La pantalla separa evidencia documentada de una nueva verificación del despliegue.",
+  "summary": {
+    "count": 11,
+    "critical": 0,
+    "high": 2,
+    "medium": 7,
+    "low": 2
+  },
+  "tools": [
+    {
+      "name": "Prueba funcional Python",
+      "caseCount": 22,
+      "cases": [
+        "A01-01",
+        "A01-02",
+        "A01-03",
+        "A01-04",
+        "A06-01",
+        "A06-02",
+        "A06-03",
+        "A06-04",
+        "A06-05",
+        "A07-01",
+        "A07-02",
+        "A07-04",
+        "A07-05",
+        "A08-01",
+        "A08-02",
+        "A08-03",
+        "A08-05",
+        "A09-01",
+        "A09-02",
+        "A09-03",
+        "A10-01",
+        "A10-03"
+      ],
+      "description": "Comprobaciones de rutas y reglas del servidor con base SQLite temporal y cliente de pruebas."
+    },
+    {
+      "name": "Navegador / API",
+      "caseCount": 11,
+      "cases": [
+        "A01-01",
+        "A01-02",
+        "A01-03",
+        "A03-05",
+        "A04-01",
+        "A04-02",
+        "A04-04",
+        "A05-03",
+        "A05-04",
+        "A07-03",
+        "A07-04"
+      ],
+      "description": "Recorrido manual de pantallas y contraste de respuestas HTTP en los escenarios registrados."
+    },
+    {
+      "name": "Revisión de código",
+      "caseCount": 43,
+      "cases": [
+        "A01-04",
+        "A01-05",
+        "A02-01",
+        "A02-02",
+        "A02-03",
+        "A02-05",
+        "A03-01",
+        "A03-02",
+        "A03-03",
+        "A03-04",
+        "A03-05",
+        "A04-02",
+        "A04-03",
+        "A04-05",
+        "A05-01",
+        "A05-02",
+        "A05-03",
+        "A05-04",
+        "A05-05",
+        "A06-01",
+        "A06-02",
+        "A06-03",
+        "A06-04",
+        "A06-05",
+        "A07-01",
+        "A07-02",
+        "A07-03",
+        "A07-05",
+        "A08-01",
+        "A08-02",
+        "A08-03",
+        "A08-04",
+        "A08-05",
+        "A09-01",
+        "A09-02",
+        "A09-03",
+        "A09-04",
+        "A09-05",
+        "A10-01",
+        "A10-02",
+        "A10-03",
+        "A10-04",
+        "A10-05"
+      ],
+      "description": "Inspección de rutas, servicios, configuración y archivos de dependencias; por sí sola no prueba explotación."
+    },
+    {
+      "name": "OWASP ZAP",
+      "caseCount": 5,
+      "cases": [
+        "A02-01",
+        "A02-04",
+        "A02-05",
+        "A04-01",
+        "A04-04"
+      ],
+      "description": "Revisión pasiva de páginas y cabeceras en los casos que la matriz identifica. No se presenta como un escaneo activo ni como cobertura integral."
+    }
+  ],
+  "findings": [
+    {
+      "id": "H01",
+      "severity": "Alta",
+      "title": "Titularidad y reintentos de pedido",
+      "cause": "La ruta de reintentos recuperaba el pedido solo por su clave y la comprobación de titularidad aceptaba el token sin distinguir pedidos de cuenta e invitados.",
+      "mitigation": "El servicio exige coincidencia de cuenta o contexto de invitado para devolver un pedido anterior. Los pedidos asociados a cuentas exigen su titular o un rol autorizado.",
+      "evidenceRefs": "funcionales.json · propiedad, voucher, reintento, reintento-invitado",
+      "categories": [
+        "A01"
+      ],
+      "cases": [
+        {
+          "id": "A01-02",
+          "category": "A01",
+          "status": "Conforme",
+          "wstg": "ATHZ-04"
+        },
+        {
+          "id": "A01-03",
+          "category": "A01",
+          "status": "Conforme",
+          "wstg": "ATHZ-04"
+        },
+        {
+          "id": "A10-05",
+          "category": "A10",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        }
+      ],
+      "tools": [
+        "Prueba funcional Python",
+        "Navegador / API",
+        "Revisión de código"
+      ],
+      "reproduction": "Revisar, con cuentas ficticias, que cada cuenta vea sus propios pedidos. Repetir un pedido propio y comparar identificador y reserva. Verificar el acceso al voucher desde las dos sesiones de ensayo.",
+      "potentialImpact": "Una asociación insuficiente entre identidad y pedido podría exponer los datos de contacto o el comprobante de otra cuenta. El alcance original se determinó por revisión de código.",
+      "validation": "La comparación titular frente a otra cuenta produjo 200 y 403. Un reintento propio conservó el mismo identificador. La separación para reintentos se inspeccionó en el servicio.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--services--orders.py@idempotency_key=?",
+        "despues": "backend/services/orders.py@same_guest ="
+      },
+      "review": {
+        "severityReason": "Alta por el posible acceso a pedidos y comprobantes de otra cuenta si falla la verificación de titularidad.",
+        "before": {
+          "source": "Inspección de código · versión previa · revision-codigo.json",
+          "items": [
+            {
+              "label": "Titularidad",
+              "value": "La versión previa no distinguía adecuadamente los pedidos asociados a cuentas de los pedidos de invitados."
+            },
+            {
+              "label": "Reintentos",
+              "value": "La referencia del pedido no quedaba suficientemente vinculada a la identidad que lo solicitaba."
+            }
+          ]
+        },
+        "after": {
+          "source": "Pruebas funcionales · propiedad, voucher y reintento",
+          "items": [
+            {
+              "label": "Titular",
+              "value": "HTTP 200"
+            },
+            {
+              "label": "Otra cuenta",
+              "value": "HTTP 403"
+            },
+            {
+              "label": "Comprobante",
+              "value": "El titular recibió image/webp. La otra cuenta obtuvo HTTP 403."
+            },
+            {
+              "label": "Reintento legítimo",
+              "value": "Conservó el identificador del pedido."
+            }
+          ],
+          "recordedAt": "2026-11-24T11:40:39.897162-05:00"
+        },
+        "verified": [
+          "Se compararon dos cuentas de práctica frente al mismo pedido y comprobante.",
+          "Se comprobó que un reintento legítimo conserva su referencia."
+        ],
+        "assessment": "La comparación con el mismo pedido y dos cuentas confirma el control corregido. La condición previa se documentó por inspección de código.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h01.png",
+          "alt": "Ficha local de evidencia H01, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha documental del control de titularidad, comprobante y reintento; registro funcional archivado. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H01"
+      }
+    },
+    {
+      "id": "H02",
+      "severity": "Media",
+      "title": "Origen de las escrituras y cookie",
+      "cause": "La lógica de origen admitía orígenes adicionales y consultaba cabeceras de proxy en un servidor que solo necesita loopback.",
+      "mitigation": "La copia contrasta el origen de la solicitud con el de la aplicación y rechaza las escrituras que el navegador marca como cross-site. La cookie usa el esquema de la solicitud.",
+      "evidenceRefs": "funcionales.json · guardia-externa, atributos-cookie-https-en-memoria",
+      "categories": [
+        "A01"
+      ],
+      "cases": [
+        {
+          "id": "A01-05",
+          "category": "A01",
+          "status": "Conforme",
+          "wstg": "SESS-05"
+        },
+        {
+          "id": "A04-04",
+          "category": "A04",
+          "status": "Parcial",
+          "wstg": "SESS-02"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "OWASP ZAP",
+        "Navegador / API"
+      ],
+      "reproduction": "Cotejar el criterio de origen en el código del aula. Ejecutar el control funcional de origen y contrastarlo con el ajuste ordinario desde Chrome.",
+      "potentialImpact": "Si se aceptan escrituras con una sesión iniciada desde un contexto ajeno, pueden ejecutarse acciones bajo esa sesión. La exposición en un navegador con conexión externa no se comprobó.",
+      "validation": "El caso de prueba devolvió 403 y el ajuste propio fue exitoso. Los tres atributos de cookie se observaron sobre una solicitud HTTPS representada en memoria.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--app.py@allowed.update",
+        "despues": "backend/app.py@cross_site ="
+      },
+      "review": {
+        "severityReason": "Media por la posibilidad de que un navegador con sesión iniciada envíe una solicitud de escritura desde un origen ajeno. El efecto depende de la sesión, del navegador y de la operación.",
+        "before": {
+          "source": "Inspección previa · backend--app.py, línea 65",
+          "items": [
+            {
+              "label": "Origen",
+              "value": "La versión previa aceptaba orígenes adicionales de desarrollo."
+            },
+            {
+              "label": "Esquema de la solicitud",
+              "value": "El control de origen consultaba también cabeceras del proxy."
+            }
+          ]
+        },
+        "after": {
+          "source": "Pruebas funcionales archivadas · Guardia de origen, ingreso D1 y atributos de sesión",
+          "items": [
+            {
+              "label": "Escritura marcada como externa",
+              "value": "HTTP 403"
+            },
+            {
+              "label": "Ajuste autorizado D1",
+              "value": "13 unidades, 0 reservadas y 2 movimientos"
+            },
+            {
+              "label": "Cookie en HTTPS simulado",
+              "value": "Secure, HttpOnly y SameSite=Lax presentes"
+            }
+          ],
+          "recordedAt": "2026-11-24T11:40:39.897162-05:00"
+        },
+        "verified": [
+          "Se cotejó el rechazo por origen con un ajuste legítimo del aula.",
+          "Los atributos de sesión se comprobaron con una petición HTTPS simulada en memoria."
+        ],
+        "assessment": "El servidor rechazó la solicitud marcada como externa y aceptó el flujo autorizado. La observación de la cookie sobre una conexión TLS real sigue registrada como parcial en A04-04.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h02.png",
+          "alt": "Ficha local de evidencia H02, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha documental del rechazo por origen y los atributos de cookie comprobados en memoria. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H02"
+      }
+    },
+    {
+      "id": "H03",
+      "severity": "Baja",
+      "title": "Exposición de recursos del aula",
+      "cause": "FastAPI habilitaba su documentación por defecto. La ruta web podía servir cualquier archivo existente dentro del directorio compilado. No se observó una descarga de datos privados.",
+      "mitigation": "Se desactivaron los diagnósticos públicos y se delimitaron los recursos entregados por el frontend. Se inventariaron ambos directorios públicos.",
+      "evidenceRefs": "funcionales.json · diagnosticos / archivos-publicos.json",
+      "categories": [
+        "A02"
+      ],
+      "cases": [
+        {
+          "id": "A02-01",
+          "category": "A02",
+          "status": "Conforme",
+          "wstg": "CONF-02"
+        },
+        {
+          "id": "A02-02",
+          "category": "A02",
+          "status": "Conforme",
+          "wstg": "CONF-03"
+        },
+        {
+          "id": "A02-03",
+          "category": "A02",
+          "status": "Conforme",
+          "wstg": "CONF-04"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "OWASP ZAP"
+      ],
+      "reproduction": "Leer la configuración de FastAPI. Comparar qué directorios sirven archivos con los directorios que contienen la base, los accesos de aula y las evidencias.",
+      "potentialImpact": "Una documentación pública facilita el inventario de rutas. El servicio indiscriminado de recursos en el directorio compilado podría publicar artefactos si se copiaran allí.",
+      "validation": "La configuración de diagnósticos quedó desactivada. Se inventariaron físicamente las raíces públicas. No se observó exposición de un respaldo ni de una credencial.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--app.py@if file.is_relative_to",
+        "despues": "backend/app.py@allowed = path in"
+      },
+      "review": {
+        "severityReason": "Baja porque se observó una superficie pública innecesaria. El inventario de archivos y las respuestas archivadas no mostraron exposición de datos privados.",
+        "before": {
+          "source": "Inspección previa · backend--app.py, línea 555",
+          "items": [
+            {
+              "label": "Documentación",
+              "value": "La configuración de FastAPI dejaba habilitada su documentación pública."
+            },
+            {
+              "label": "Archivos",
+              "value": "El servicio estaba dispuesto a entregar cualquier archivo existente dentro del directorio compilado."
+            }
+          ]
+        },
+        "after": {
+          "source": "Consulta actual del aula local y revisión del inventario de archivos públicos",
+          "items": [
+            {
+              "label": "/aula.html",
+              "value": "HTTP 200"
+            },
+            {
+              "label": "/docs",
+              "value": "HTTP 404"
+            },
+            {
+              "label": "/redoc",
+              "value": "HTTP 404"
+            },
+            {
+              "label": "/openapi.json",
+              "value": "HTTP 404"
+            },
+            {
+              "label": "Inventario archivado",
+              "value": "2153 archivos en backend/static y 6 en frontend/dist al momento de la auditoría."
+            }
+          ],
+          "recordedAt": "2026-12-07T00:09:02-05:00"
+        },
+        "verified": [
+          "Se confirmó que el aula abre y que sus rutas públicas de documentación y esquema devuelven 404.",
+          "Se revisó el inventario archivado de las dos raíces que entregan recursos web."
+        ],
+        "assessment": "La diferencia entre la página pública activa y las rutas de documentación deshabilitadas confirma el control comprobado. El inventario citado corresponde a la copia auditada en noviembre.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h03.png",
+          "alt": "Ficha local de evidencia H03, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha de rutas del aula: comprobación HTTP local de documentación y pantalla de práctica. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H03"
+      }
+    },
+    {
+      "id": "H04",
+      "severity": "Media",
+      "title": "Protecciones del navegador",
+      "cause": "La respuesta HTML inicial carecía de CSP y X-Frame-Options. La primera política añadió restricciones de marcos y ZAP señaló directivas pendientes.",
+      "mitigation": "La política final restringe scripts y conexiones al origen propio, bloquea marcos y objetos e impide bases externas. Permite atributos de estilo en línea que utiliza la interfaz.",
+      "evidenceRefs": "01-antes.json / zap-intermedio.json / zap-pasivo.json",
+      "categories": [
+        "A02"
+      ],
+      "cases": [
+        {
+          "id": "A02-05",
+          "category": "A02",
+          "status": "Conforme",
+          "wstg": "CLNT-09"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "OWASP ZAP"
+      ],
+      "reproduction": "Comparar cabeceras capturadas en el documento HTML antes y después. Revisar los tres intercambios pasivos de ZAP y abrir el inventario en Chrome.",
+      "potentialImpact": "Una pantalla de gestión integrable en sitios ajenos puede presentar acciones fuera del contexto que espera el usuario. La política de contenido también deja explícitos los orígenes autorizados.",
+      "validation": "La respuesta previa carecía de ambas cabeceras. La posterior incluyó una política que bloquea marcos y X-Frame-Options DENY. El informe solo atribuye a ZAP la muestra observada.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--app.py@X-Content-Type-Options",
+        "despues": "backend/app.py@response.headers['Content-Security-Policy']"
+      },
+      "review": {
+        "severityReason": "Media por la protección insuficiente frente a la incrustación del aula. El impacto depende de que una persona interactúe con la página desde un contexto ajeno.",
+        "before": {
+          "source": "Respuesta previa archivada · 01-antes.json",
+          "items": [
+            {
+              "label": "Respuesta",
+              "value": "HTTP 200"
+            },
+            {
+              "label": "Content-Security-Policy",
+              "value": "Ausente"
+            },
+            {
+              "label": "X-Frame-Options",
+              "value": "Ausente"
+            }
+          ],
+          "recordedAt": "2026-11-24T11:26:49.4326099-05:00"
+        },
+        "after": {
+          "source": "Respuesta observada en ZAP 2.17.1 · modo seguro",
+          "items": [
+            {
+              "label": "Solicitud",
+              "value": "GET /aula.html"
+            },
+            {
+              "label": "Respuesta",
+              "value": "HTTP 200"
+            },
+            {
+              "label": "Directiva de marcos de CSP",
+              "value": "frame-ancestors 'none'"
+            },
+            {
+              "label": "X-Frame-Options",
+              "value": "DENY"
+            }
+          ],
+          "recordedAt": "2026-12-07T00:01:07-05:00",
+          "policy": "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        },
+        "verified": [
+          "La respuesta anterior carecía de las dos cabeceras de protección.",
+          "La respuesta actual conserva HTTP 200 e incluye una política de contenido con frame-ancestors none y X-Frame-Options DENY."
+        ],
+        "assessment": "La ausencia de ambas cabeceras está registrada en una respuesta anterior. Una nueva respuesta capturada con ZAP confirma los valores actuales.",
+        "capture": {
+          "url": "/assets/roda-zap-a02-05.webp",
+          "alt": "ZAP en modo seguro: GET /aula.html devuelve HTTP 200 con Content-Security-Policy y X-Frame-Options.",
+          "caption": "ZAP 2.17.1 · Cabeceras de la respuesta de aula.html obtenida sin sesión de usuario.",
+          "width": 1536,
+          "height": 625
+        },
+        "captureNote": "Disponible: captura de la respuesta actual en ZAP. La respuesta anterior se conserva como registro de cabeceras."
+      }
+    },
+    {
+      "id": "H05",
+      "severity": "Media",
+      "title": "Versiones con avisos publicados",
+      "cause": "PyPI señalaba avisos para certifi, Pillow y python-multipart. npm notificaba una incidencia moderada en Vite, herramienta de compilación.",
+      "mitigation": "Se actualizaron esos paquetes y se recompiló el frontend. Se guardaron los inventarios anterior y posterior y las versiones exactas de Python.",
+      "evidenceRefs": "dependencias-python*.json / dependencias-npm*.json / compilacion.json",
+      "categories": [
+        "A03"
+      ],
+      "cases": [
+        {
+          "id": "A03-01",
+          "category": "A03",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        },
+        {
+          "id": "A03-03",
+          "category": "A03",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        },
+        {
+          "id": "A03-04",
+          "category": "A03",
+          "status": "Parcial",
+          "wstg": "Complementaria"
+        }
+      ],
+      "tools": [
+        "Revisión de código"
+      ],
+      "reproduction": "Identificar las versiones instaladas y compararlas con los avisos de PyPI y npm. Repetir el inventario tras actualizar y comprobar qué compilado cargó Chrome.",
+      "potentialImpact": "Librerías de imágenes, carga de formularios y cadena de certificados estaban asociadas con avisos. El aviso de Vite afectaba a una herramienta de desarrollo. La aplicabilidad de cada aviso se limita a su componente y versión.",
+      "validation": "Los registros previos identifican paquetes y versiones concretas. Los posteriores muestran el cambio de versión y el resultado de la consulta. No se comprobó explotación de un paquete.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación verificada en la copia local.",
+      "codeReferences": {
+        "antes": "requirements.txt@python-multipart==",
+        "despues": "requirements.txt@python-multipart=="
+      },
+      "review": {
+        "severityReason": "Media porque parte de las dependencias se usa al procesar archivos o formularios, y Vite se usa al compilar. Los avisos registrados identifican versiones concretas y su impacto depende del uso del componente.",
+        "before": {
+          "source": "Inventario anterior · PyPI y npm audit",
+          "items": [
+            {
+              "label": "certifi",
+              "value": "2026.7.22 · 2 avisos en la consulta"
+            },
+            {
+              "label": "Pillow",
+              "value": "12.3.0 · 58 avisos en la consulta"
+            },
+            {
+              "label": "python-multipart",
+              "value": "0.0.22 · 10 avisos en la consulta"
+            },
+            {
+              "label": "npm audit",
+              "value": "1 incidencia moderada en Vite"
+            }
+          ],
+          "recordedAt": "2026-11-24T11:27:12.419765-05:00"
+        },
+        "after": {
+          "source": "Entorno corregido de la auditoría anterior · PyPI, npm audit y compilación",
+          "items": [
+            {
+              "label": "certifi",
+              "value": "2026.11.20 · 0 avisos en la consulta"
+            },
+            {
+              "label": "Pillow",
+              "value": "13.0.0 · 0 avisos en la consulta"
+            },
+            {
+              "label": "python-multipart",
+              "value": "0.0.34 · 0 avisos en la consulta"
+            },
+            {
+              "label": "npm audit",
+              "value": "0 incidencias reportadas"
+            },
+            {
+              "label": "Compilación",
+              "value": "Completada con Vite 6.4.6."
+            }
+          ],
+          "recordedAt": "2026-11-24T11:28:51.097108-05:00"
+        },
+        "verified": [
+          "Se compararon las tres versiones que tenía la vista anterior con las que reportó el nuevo proceso del aula.",
+          "Se comprobaron pip check, la carga de certificados, un formulario multipart con un PNG y su conversión a WebP.",
+          "El aula respondió HTTP 200 en las rutas públicas comprobadas y conservó la misma base de práctica y el kardex.",
+          "Se consultaron en PyPI los avisos de cada versión instalada y se registró la fecha de la consulta."
+        ],
+        "assessment": "La lectura de versiones del proceso actualizado coincide con el registro de la copia auditada. Se comprobó el funcionamiento de la carga multipart, la conversión de imágenes y la carga del conjunto de certificados.",
+        "current": {
+          "source": "Versiones reportadas por el entorno local anterior y por el proceso del aula actualizado",
+          "recordedAt": "2026-12-07T00:14:49-05:00",
+          "items": [
+            {
+              "label": "certifi",
+              "value": "2026.7.22 → 2026.11.20"
+            },
+            {
+              "label": "Pillow",
+              "value": "12.3.0 → 13.0.0"
+            },
+            {
+              "label": "python-multipart",
+              "value": "0.0.22 → 0.0.34"
+            },
+            {
+              "label": "Coherencia de dependencias",
+              "value": "pip check sin conflictos"
+            },
+            {
+              "label": "Arranque del aula",
+              "value": "HTTP 200 en las tres rutas comprobadas"
+            },
+            {
+              "label": "Procesamiento multipart",
+              "value": "HTTP 200 con un PNG de práctica"
+            },
+            {
+              "label": "Conversión de Pillow",
+              "value": "Salida WebP y miniatura correcta"
+            },
+            {
+              "label": "Certificados de certifi",
+              "value": "113 certificados de autoridad cargados por el contexto TLS"
+            },
+            {
+              "label": "Base de práctica",
+              "value": "10 unidades, 0 reservas, 1 movimiento. El kardex se conservó."
+            },
+            {
+              "label": "Consulta por versión en PyPI",
+              "value": "0 avisos devueltos por PyPI para las tres versiones instaladas a la fecha de la verificación."
+            }
+          ]
+        },
+        "localVerification": {
+          "before": {
+            "date": "2026-12-07T00:14:39-05:00",
+            "packages": {
+              "certifi": "2026.7.22",
+              "pillow": "12.3.0",
+              "python-multipart": "0.0.22"
+            }
+          },
+          "after": {
+            "date": "2026-12-07T00:14:49-05:00",
+            "packages": {
+              "certifi": "2026.11.20",
+              "pillow": "13.0.0",
+              "python-multipart": "0.0.34"
+            },
+            "http": {
+              "/api/health": 200,
+              "/aula.html": 200,
+              "/hallazgos.html": 200
+            },
+            "pipCheck": "No broken requirements found.",
+            "multipart": 200,
+            "converted": {
+              "formato": "WEBP",
+              "dimension": [
+                12,
+                12
+              ],
+              "miniatura": true
+            },
+            "certificateAuthorities": 113,
+            "preservedInventory": {
+              "sku": "AUD-FIL-01",
+              "stock": 10,
+              "reserved": 0,
+              "kardexRows": 1
+            },
+            "advisorySnapshot": {
+              "date": "2026-12-07T00:16:16-05:00",
+              "packages": {
+                "certifi": {
+                  "version": "2026.11.20",
+                  "reported": 0,
+                  "url": "https://pypi.org/pypi/certifi/2026.11.20/json"
+                },
+                "pillow": {
+                  "version": "13.0.0",
+                  "reported": 0,
+                  "url": "https://pypi.org/pypi/pillow/13.0.0/json"
+                },
+                "python-multipart": {
+                  "version": "0.0.34",
+                  "reported": 0,
+                  "url": "https://pypi.org/pypi/python-multipart/0.0.34/json"
+                }
+              }
+            }
+          }
+        },
+        "outcome": "Mitigación verificada en la copia local del aula.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h05.png",
+          "alt": "Ficha local de evidencia H05, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha de versiones antes y después y comprobaciones del entorno local actualizado. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H05"
+      }
+    },
+    {
+      "id": "H06",
+      "severity": "Media",
+      "title": "Alta de cuentas y almacenamiento de contraseñas",
+      "cause": "El registro aceptaba desde ocho caracteres. El hash anterior utilizaba PBKDF2-SHA256 con 240 000 iteraciones.",
+      "mitigation": "El registro exige 15 caracteres como mínimo. El hash incluye algoritmo y factor de 600 000 iteraciones. Un ingreso válido actualiza el hash anterior.",
+      "evidenceRefs": "funcionales.json · registro, hash, migracion-hash",
+      "categories": [
+        "A04",
+        "A07"
+      ],
+      "cases": [
+        {
+          "id": "A04-05",
+          "category": "A04",
+          "status": "Conforme",
+          "wstg": "CRYP-04"
+        },
+        {
+          "id": "A07-02",
+          "category": "A07",
+          "status": "Conforme",
+          "wstg": "ATHN-07"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "Prueba funcional Python"
+      ],
+      "reproduction": "Comprobar el rechazo del registro con una contraseña de 14 caracteres y el alta con una válida. Verificar que los hashes nuevos tienen sal distinta y que una cuenta de ensayo anterior migra al ingresar.",
+      "potentialImpact": "Una clave corta puede ser más fácil de adivinar. Un factor de trabajo inferior reduce el costo de evaluar candidatas si se expusiera una copia de los hashes.",
+      "validation": "Los casos comprobaron el límite del servidor, la existencia de sal y el paso de 240 000 a 600 000 iteraciones en la cuenta de ensayo.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--services--customers.py@240000",
+        "despues": "backend/services/customers.py@HASH_ROUNDS ="
+      },
+      "review": {
+        "severityReason": "Media porque una longitud mínima menor y un menor costo de derivación reducen el esfuerzo necesario para adivinar una contraseña si alguien obtiene los hashes. La auditoría no observó una fuga.",
+        "before": {
+          "source": "Inspección previa · backend--services--customers.py, línea 8",
+          "items": [
+            {
+              "label": "Registro",
+              "value": "Mínimo de 8 caracteres."
+            },
+            {
+              "label": "Hash",
+              "value": "PBKDF2-SHA256 de 240 000 iteraciones."
+            }
+          ]
+        },
+        "after": {
+          "source": "Pruebas funcionales archivadas · Registro, hash y migración de una cuenta de práctica",
+          "items": [
+            {
+              "label": "Longitud inferior al mínimo",
+              "value": "14 caracteres → HTTP 400"
+            },
+            {
+              "label": "Hash nuevo",
+              "value": "PBKDF2-SHA256 de 600 000 iteraciones y sales distintas."
+            },
+            {
+              "label": "Cuenta de prueba anterior",
+              "value": "Su hash se actualizó al iniciar sesión correctamente."
+            }
+          ],
+          "recordedAt": "2026-11-24T11:40:39.897162-05:00"
+        },
+        "verified": [
+          "Se comprobó el límite de longitud, la generación con sal y la actualización de un hash anterior.",
+          "La evidencia muestra parámetros y resultados. Se excluyeron contraseñas y valores de hash."
+        ],
+        "assessment": "El rechazo por longitud y la migración quedaron observados en pruebas funcionales. La configuración anterior quedó respaldada por el código de la versión previa.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h06.png",
+          "alt": "Ficha local de evidencia H06, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha documental de longitud, hash y migración de una cuenta de práctica; sin secretos. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H06"
+      }
+    },
+    {
+      "id": "H07",
+      "severity": "Baja",
+      "title": "Validación y detalle de ajustes",
+      "cause": "Las reglas de stock y la transacción ya existían. El identificador y el tipo del motivo no tenían una validación explícita al entrar al servicio, y se registraba la estructura completa del ajuste.",
+      "mitigation": "Se validaron el identificador y el motivo y se seleccionaron los campos del detalle. Se comprobó que un fallo posterior revierte el movimiento junto con el saldo.",
+      "evidenceRefs": "funcionales.json · ajuste-no-valido, ajuste-atomico / capturas del kardex",
+      "categories": [
+        "A06",
+        "A08",
+        "A10"
+      ],
+      "cases": [
+        {
+          "id": "A06-01",
+          "category": "A06",
+          "status": "Conforme",
+          "wstg": "BUSL-01"
+        },
+        {
+          "id": "A08-02",
+          "category": "A08",
+          "status": "Conforme",
+          "wstg": "BUSL-03"
+        },
+        {
+          "id": "A09-03",
+          "category": "A09",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        },
+        {
+          "id": "A10-03",
+          "category": "A10",
+          "status": "Conforme",
+          "wstg": "ERRH-01"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "Prueba funcional Python"
+      ],
+      "reproduction": "En D1, registrar un ingreso y una merma, y cotejar ambos movimientos. Verificar el rechazo de cantidad cero. Comparar saldo, reservas y número de movimientos tras una excepción controlada en la bitácora de prueba.",
+      "potentialImpact": "Una entrada mal formada puede interrumpir el ajuste o incorporar datos innecesarios en la bitácora. Un ajuste a medias desalinearía el stock y el kardex. La atomicidad existía y se verificó como control.",
+      "validation": "Chrome y la consulta del kardex muestran el cambio autorizado. La comprobación en memoria confirmó que el rechazo y la reversión conservaron el estado.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--services--inventory.py@detail=d",
+        "despues": "backend/services/inventory.py@'quantity':d['quantity']"
+      },
+      "review": {
+        "severityReason": "Baja porque el ajuste requiere un rol de gestión y ya existían reglas y una transacción. Las mejoras se concentraron en validar entradas y limitar la información escrita en la bitácora.",
+        "before": {
+          "source": "Inspección previa · backend--services--inventory.py, línea 31",
+          "items": [
+            {
+              "label": "Validación",
+              "value": "El identificador y el tipo del motivo no tenían comprobaciones explícitas en el servicio."
+            },
+            {
+              "label": "Auditoría",
+              "value": "Se registraba el objeto completo del ajuste."
+            }
+          ]
+        },
+        "after": {
+          "source": "Pruebas funcionales archivadas · Ingreso, merma, ajuste inválido y reversión de la transacción",
+          "items": [
+            {
+              "label": "Ingreso y merma en D1",
+              "value": "13 unidades tras el ingreso y 11 después de la merma."
+            },
+            {
+              "label": "Cantidad cero",
+              "value": "HTTP 400 · se conservaron 11 unidades, 0 reservadas y 3 movimientos."
+            },
+            {
+              "label": "Interrupción controlada",
+              "value": "HTTP 503 · se conservaron 11 unidades, 1 reservadas y 7 movimientos."
+            }
+          ],
+          "recordedAt": "2026-11-24T11:40:39.897162-05:00"
+        },
+        "verified": [
+          "Se comprobó que un ajuste válido genera un movimiento en el kardex.",
+          "La entrada rechazada y la interrupción conservaron el stock, la reserva y la cantidad de movimientos de sus respectivos ensayos."
+        ],
+        "assessment": "Se observaron tanto movimientos autorizados como casos sin cambios en el estado. La transacción ya existía y la prueba confirmó su reversión.",
+        "capture": {
+          "url": "/assets/roda-kardex-h07.webp",
+          "width": 1148,
+          "height": 374,
+          "alt": "Kardex de práctica con el ingreso de 3 unidades y la merma de 2 unidades.",
+          "caption": "Captura archivada de la demo D1. Muestra los movimientos autorizados. La reversión se comprobó en una prueba funcional separada."
+        },
+        "captureNote": "Disponible: captura de los movimientos autorizados en el kardex. La interrupción y su reversión se conservan como prueba funcional."
+      }
+    },
+    {
+      "id": "H08",
+      "severity": "Alta",
+      "title": "Decisiones y estados de pago",
+      "cause": "La decisión de pago se convertía a booleano automáticamente. La ruta genérica delegaba más transiciones de las necesarias.",
+      "mitigation": "La verificación exige una decisión booleana explícita. La ruta de estados separa pago, entrega y cancelación o vencimiento.",
+      "evidenceRefs": "funcionales.json · decision-de-pago, estado-pedido, subida, pago",
+      "categories": [
+        "A06"
+      ],
+      "cases": [
+        {
+          "id": "A06-03",
+          "category": "A06",
+          "status": "Conforme",
+          "wstg": "BUSL-06"
+        },
+        {
+          "id": "A06-04",
+          "category": "A06",
+          "status": "Conforme",
+          "wstg": "BUSL-06"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "Prueba funcional Python"
+      ],
+      "reproduction": "Crear un pedido ficticio, comprobar que sigue pendiente, adjuntar el voucher y verificar el cambio a revisión. Confirmar con el rol autorizado. Comprobar que el servidor rechaza una decisión incompleta.",
+      "potentialImpact": "Una conversión implícita podría interpretar como confirmada una decisión de pago distinta a la que pretendía el usuario. Una transición incorrecta puede desajustar el pedido y la reserva.",
+      "validation": "El pedido no pasó directo a preparación. La carga solo produjo el estado de revisión. La confirmación autorizada produjo «pagado».",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--app.py@bool(d.get('accepted'))",
+        "despues": "backend/app.py@if type(d.get('accepted'))"
+      },
+      "review": {
+        "severityReason": "Alta porque una confirmación incorrecta puede marcar como pagado un pedido y afectar la reserva y la contabilidad.",
+        "before": {
+          "source": "Inspección de código · versión previa · revision-codigo.json",
+          "items": [
+            {
+              "label": "Decisión de pago",
+              "value": "Se convertía implícitamente en lugar de exigir una elección explícita."
+            },
+            {
+              "label": "Estados",
+              "value": "La ruta general también concentraba transiciones de pago."
+            }
+          ]
+        },
+        "after": {
+          "source": "Pruebas funcionales · decisión de pago, subida y confirmación",
+          "items": [
+            {
+              "label": "Decisión incompleta",
+              "value": "HTTP 400"
+            },
+            {
+              "label": "Transición inválida",
+              "value": "HTTP 400"
+            },
+            {
+              "label": "Carga del comprobante",
+              "value": "HTTP 200 · pago por verificar"
+            },
+            {
+              "label": "Confirmación autorizada",
+              "value": "HTTP 200 · pagado"
+            }
+          ],
+          "recordedAt": "2026-11-24T11:40:39.897162-05:00"
+        },
+        "verified": [
+          "Se comprobó que la carga del comprobante solo lleva el pedido a revisión.",
+          "La confirmación válida cambia el estado a pagado desde el flujo autorizado."
+        ],
+        "assessment": "Se distinguen la entrada incompleta, la carga y la confirmación mediante respuestas distintas. La condición previa se identificó al revisar código.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h08.png",
+          "alt": "Ficha local de evidencia H08, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha documental de decisión, transición, comprobante y confirmación de pago. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H08"
+      }
+    },
+    {
+      "id": "H09",
+      "severity": "Media",
+      "title": "Procesamiento de comprobantes",
+      "cause": "La carga decodificaba la imagen antes de aplicar el límite de dimensiones. La lista de formatos admitidos no se comprobaba explícitamente.",
+      "mitigation": "Se revisan formato y dimensiones antes de cargar los píxeles. El servidor guarda una copia WebP de las imágenes admitidas.",
+      "evidenceRefs": "funcionales.json · archivo-no-imagen, subida, voucher",
+      "categories": [
+        "A08"
+      ],
+      "cases": [
+        {
+          "id": "A08-03",
+          "category": "A08",
+          "status": "Conforme",
+          "wstg": "BUSL-08"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "Prueba funcional Python"
+      ],
+      "reproduction": "Adjuntar un comprobante de prueba en formato admitido y verificar su entrega como WebP. Comparar con el rechazo de un archivo de texto ordinario.",
+      "potentialImpact": "Procesar imágenes antes de validar límites aumenta el trabajo del servidor. Aceptar formatos inesperados amplía la superficie del procesamiento.",
+      "validation": "La prueba comparó un PNG ordinario con un texto. La inspección de código confirma que formato y dimensiones se revisan antes de cargar los píxeles.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--services--stored_media.py@image.load()",
+        "despues": "backend/services/stored_media.py@if image.format"
+      },
+      "review": {
+        "severityReason": "Media porque verificar tarde un archivo adjunto puede consumir recursos innecesarios del servidor. En el ensayo se usaron archivos ordinarios de práctica.",
+        "before": {
+          "source": "Inspección previa · backend--services--stored_media.py, línea 16",
+          "items": [
+            {
+              "label": "Orden de procesamiento",
+              "value": "La aplicación cargaba los píxeles antes de validar las dimensiones."
+            },
+            {
+              "label": "Formato",
+              "value": "La lista de formatos admitidos no se comprobaba explícitamente."
+            }
+          ]
+        },
+        "after": {
+          "source": "Pruebas funcionales archivadas · Archivo no válido, subida válida y entrega de comprobante",
+          "items": [
+            {
+              "label": "Archivo de texto",
+              "value": "HTTP 400"
+            },
+            {
+              "label": "PNG de prueba",
+              "value": "HTTP 200 · pago por verificar"
+            },
+            {
+              "label": "Comprobante entregado",
+              "value": "image/webp"
+            }
+          ],
+          "recordedAt": "2026-11-24T11:40:39.897162-05:00"
+        },
+        "verified": [
+          "Se comprobó que el comprobante válido se acepta y se entrega en WebP, y que un archivo de texto se rechaza.",
+          "Se confirmó por inspección de código que el formato y las dimensiones se comprueban antes de cargar la imagen."
+        ],
+        "assessment": "El cambio de orden quedó acreditado por revisión de código. Las respuestas funcionales corresponden a un texto y un PNG de ensayo.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h09.png",
+          "alt": "Ficha local de evidencia H09, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha documental del rechazo de archivo y procesamiento del comprobante válido. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H09"
+      }
+    },
+    {
+      "id": "H10",
+      "severity": "Media",
+      "title": "Errores de la aplicación y persistencia",
+      "cause": "El aula podía seleccionar excepciones de PostgreSQL aun usando SQLite. La importación devolvía directamente el texto de ciertos errores.",
+      "mitigation": "Se alinearon las excepciones con la base activa. El error de persistencia devuelve 503, el inesperado devuelve 500 con referencia y el CSV identifica la fila inválida.",
+      "evidenceRefs": "funcionales.json · persistencia, error-inesperado, csv",
+      "categories": [
+        "A10"
+      ],
+      "cases": [
+        {
+          "id": "A08-05",
+          "category": "A08",
+          "status": "Conforme",
+          "wstg": "BUSL-03"
+        },
+        {
+          "id": "A10-01",
+          "category": "A10",
+          "status": "Conforme",
+          "wstg": "ERRH-01"
+        },
+        {
+          "id": "A10-02",
+          "category": "A10",
+          "status": "Conforme",
+          "wstg": "ERRH-02"
+        },
+        {
+          "id": "A10-04",
+          "category": "A10",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "Prueba funcional Python"
+      ],
+      "reproduction": "Verificar el error de una fila inválida en un CSV de ensayo. Ejercitar las rutas de persistencia y excepción mediante fallos inducidos dentro del cliente de pruebas.",
+      "potentialImpact": "Un error interno mostrado al usuario puede revelar detalles de la aplicación. Una respuesta incoherente ante errores dificulta distinguir una entrada inválida de una indisponibilidad.",
+      "validation": "Los fallos controlados devolvieron 503 o 500, según el caso. El 500 incluyó referencia y el mensaje interno quedó fuera del cuerpo. El CSV identificó la fila rechazada.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--db.py@IntegrityError =",
+        "despues": "backend/db.py@IntegrityError ="
+      },
+      "review": {
+        "severityReason": "Media porque un mensaje interno puede revelar detalles de la aplicación. Clasificar mal una falla también dificulta distinguir una entrada inválida de una incidencia del servicio.",
+        "before": {
+          "source": "Inspección previa · backend--db.py, línea 33",
+          "items": [
+            {
+              "label": "Persistencia",
+              "value": "La selección de excepciones podía seguir usando las de PostgreSQL aunque el aula usara SQLite."
+            },
+            {
+              "label": "Mensajes",
+              "value": "La importación podía mostrar directamente ciertos errores internos."
+            }
+          ]
+        },
+        "after": {
+          "source": "Pruebas funcionales archivadas · Persistencia, error inesperado e importación CSV",
+          "items": [
+            {
+              "label": "Falla controlada de persistencia",
+              "value": "HTTP 503 · sin el texto interno de prueba."
+            },
+            {
+              "label": "Falla inesperada controlada",
+              "value": "HTTP 500 · referencia de 12 caracteres, sin el texto interno de prueba."
+            },
+            {
+              "label": "Importación de catálogo",
+              "value": "1 fila válida importada, fila 3 rechazada y ningún registro de esa fila guardado."
+            }
+          ],
+          "recordedAt": "2026-11-24T11:40:39.897162-05:00"
+        },
+        "verified": [
+          "Se distinguieron errores de persistencia y errores inesperados en pruebas funcionales controladas.",
+          "Se comprobó que el CSV indica la fila inválida y que no la guarda."
+        ],
+        "assessment": "Las respuestas y el estado de la base se contrastaron con lo esperado. El 500 mostró una referencia de soporte en lugar del mensaje interno.",
+        "captureNote": "Captura de la ficha de evidencia local enlazada abajo. El registro original está identificado por nombre, fecha y SHA-256; la condición anterior proviene de revisión de código cuando así se indica. No se dispone de una captura original del intercambio HTTP para este hallazgo.",
+        "capture": {
+          "url": "/assets/roda-evidencia-h10.png",
+          "alt": "Ficha local de evidencia H10, antes, después y resultados contrastables.",
+          "width": 1540,
+          "height": 1250,
+          "caption": "Ficha documental de errores controlados e importación de catálogo. No representa una captura de tráfico HTTP en vivo."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H10"
+      }
+    },
+    {
+      "id": "H11",
+      "severity": "Media",
+      "title": "Bitácora y alertas de seguridad",
+      "cause": "La bitácora de operaciones existía. Los ingresos habituales y los rechazos administrativos carecían de una entrada específica para revisión en el panel.",
+      "mitigation": "Se añadieron eventos de ingreso y permiso denegado y una alerta interna por reiteración. La bitácora omite cuerpos y cookies. La conservación de estos eventos se revisa en cada nueva escritura.",
+      "evidenceRefs": "funcionales.json · eventos, bitacora, conservacion, alerta / D2-bitacora-administrativa.png",
+      "categories": [
+        "A09"
+      ],
+      "cases": [
+        {
+          "id": "A09-01",
+          "category": "A09",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        },
+        {
+          "id": "A09-02",
+          "category": "A09",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        },
+        {
+          "id": "A09-04",
+          "category": "A09",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        },
+        {
+          "id": "A09-05",
+          "category": "A09",
+          "status": "Conforme",
+          "wstg": "Complementaria"
+        }
+      ],
+      "tools": [
+        "Revisión de código",
+        "Prueba funcional Python"
+      ],
+      "reproduction": "Realizar D2 con la cuenta cliente y consultar Auditoría de operaciones desde Administración. Revisar en el ensayo la alerta por reiteración y el vencimiento de eventos.",
+      "potentialImpact": "Sin eventos de ingreso o rechazo resulta más difícil investigar intentos reiterados y atribuir actividad a una sesión.",
+      "validation": "Se verificó el 403 en el navegador y la entrada permiso_denegado en la bitácora. El ensayo comprobó el registro de accesos, la alerta y el acceso exclusivo de administración.",
+      "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
+      "state": "Mitigación documentada en la revisión local. Este valor no acredita por sí solo que el despliegue público de la tienda se haya vuelto a auditar.",
+      "codeReferences": {
+        "antes": "backend--app.py@if u['role'] not in",
+        "despues": "backend/services/security_events.py@def record("
+      },
+      "review": {
+        "severityReason": "Media porque la falta de eventos dificulta detectar rechazos repetidos y atribuirlos a una cuenta. Afecta principalmente la capacidad de investigar.",
+        "before": {
+          "source": "Inspección de código · versión previa · revision-codigo.json",
+          "items": [
+            {
+              "label": "Bitácora",
+              "value": "Registraba movimientos, pero faltaban entradas específicas para accesos y rechazos administrativos."
+            },
+            {
+              "label": "Alertas",
+              "value": "La revisión previa no contaba con una alerta de reiteración vinculada a sus eventos."
+            }
+          ]
+        },
+        "after": {
+          "source": "Ensayo funcional anterior y captura D2 de Burp",
+          "items": [
+            {
+              "label": "Eventos del ensayo funcional",
+              "value": "Ingreso aceptado, ingreso rechazado y permiso denegado."
+            },
+            {
+              "label": "Alerta en el ensayo anterior",
+              "value": "1 alerta registrada."
+            },
+            {
+              "label": "Comprobación D2",
+              "value": "HTTP 403 · evento local #3."
+            },
+            {
+              "label": "Kardex",
+              "value": "Saldo y filas iguales antes y después."
+            }
+          ],
+          "recordedAt": "2026-12-06T23:49:44-05:00"
+        },
+        "verified": [
+          "El ensayo anterior comprobó la alerta por reiteración y el acceso reservado a administración.",
+          "El 403 de D2 quedó vinculado a un evento del rol cliente y conservó el kardex."
+        ],
+        "assessment": "El rechazo se cotejó con la bitácora usando el ID devuelto por el aula. La alerta corresponde a un ensayo diferente.",
+        "capture": {
+          "url": "/assets/roda-burp-a01-01.webp",
+          "alt": "Historial de Burp con el rechazo HTTP 403.",
+          "caption": "Captura del rechazo de D2. La prueba de alerta se hizo en un ensayo separado.",
+          "width": 1200,
+          "height": 237
+        },
+        "additionalCaptures": [
+          {
+            "url": "/assets/roda-alerta-h11.webp",
+            "width": 1108,
+            "height": 447,
+            "alt": "Alerta de auditoría de la copia local con tres rechazos HTTP 403 vinculados.",
+            "caption": "Captura archivada de la alerta del aula. En este ensayo la alerta fue el evento #6, asociado a los rechazos #3, #4 y #5."
+          }
+        ],
+        "captureNote": "Disponibles: captura de Burp del rechazo y captura de la alerta con sus tres eventos. Corresponden a ensayos locales separados."
+      }
+    }
+  ]
+}

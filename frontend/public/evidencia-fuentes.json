@@ -1,0 +1,346 @@
+{
+  "generatedAt": "2026-12-07T00:21:16.504295-05:00",
+  "findings": {
+    "H01": {
+      "kind": "Registro funcional archivado",
+      "source": "funcionales.json",
+      "recordedAt": "2026-11-24T11:40:39.897162-05:00",
+      "sha256": "aacab0a82081b0a0608f8ce9f5bdef68aec719eb9198644e4b65bef01a7bcfc0",
+      "controls": [
+        {
+          "name": "propiedad",
+          "record": {
+            "observado": [
+              200,
+              [],
+              403
+            ],
+            "esperado": [
+              200,
+              [],
+              403
+            ],
+            "cumple": true
+          }
+        },
+        {
+          "name": "voucher",
+          "record": {
+            "observado": [
+              "image/webp",
+              403
+            ],
+            "esperado": [
+              "image/webp",
+              403
+            ],
+            "cumple": true
+          }
+        },
+        {
+          "name": "reintento",
+          "record": {
+            "observado": [
+              true,
+              1,
+              2
+            ],
+            "esperado": [
+              true,
+              1,
+              2
+            ],
+            "cumple": true
+          }
+        }
+      ]
+    },
+    "H02": {
+      "kind": "Registro funcional archivado",
+      "source": "funcionales.json",
+      "recordedAt": "2026-11-24T11:40:39.897162-05:00",
+      "sha256": "aacab0a82081b0a0608f8ce9f5bdef68aec719eb9198644e4b65bef01a7bcfc0",
+      "controls": [
+        {
+          "name": "guardia-externa",
+          "record": {
+            "observado": 403,
+            "esperado": 403,
+            "cumple": true
+          }
+        },
+        {
+          "name": "atributos-cookie-https-en-memoria",
+          "record": {
+            "observado": [
+              true,
+              true,
+              true
+            ],
+            "esperado": [
+              true,
+              true,
+              true
+            ],
+            "cumple": true
+          }
+        }
+      ]
+    },
+    "H06": {
+      "kind": "Registro funcional archivado",
+      "source": "funcionales.json",
+      "recordedAt": "2026-11-24T11:40:39.897162-05:00",
+      "sha256": "aacab0a82081b0a0608f8ce9f5bdef68aec719eb9198644e4b65bef01a7bcfc0",
+      "controls": [
+        {
+          "name": "registro",
+          "record": {
+            "observado": 400,
+            "esperado": 400,
+            "cumple": true
+          }
+        },
+        {
+          "name": "hash",
+          "record": {
+            "observado": [
+              true,
+              true
+            ],
+            "esperado": [
+              true,
+              true
+            ],
+            "cumple": true
+          }
+        },
+        {
+          "name": "migracion-hash",
+          "record": {
+            "observado": true,
+            "esperado": true,
+            "cumple": true
+          }
+        }
+      ]
+    },
+    "H08": {
+      "kind": "Registro funcional archivado",
+      "source": "funcionales.json",
+      "recordedAt": "2026-11-24T11:40:39.897162-05:00",
+      "sha256": "aacab0a82081b0a0608f8ce9f5bdef68aec719eb9198644e4b65bef01a7bcfc0",
+      "controls": [
+        {
+          "name": "decision-de-pago",
+          "record": {
+            "observado": 400,
+            "esperado": 400,
+            "cumple": true
+          }
+        },
+        {
+          "name": "estado-pedido",
+          "record": {
+            "observado": 400,
+            "esperado": 400,
+            "cumple": true
+          }
+        },
+        {
+          "name": "subida",
+          "record": {
+            "observado": [
+              200,
+              "pago por verificar"
+            ],
+            "esperado": [
+              200,
+              "pago por verificar"
+            ],
+            "cumple": true
+          }
+        },
+        {
+          "name": "pago",
+          "record": {
+            "observado": [
+              200,
+              "pagado"
+            ],
+            "esperado": [
+              200,
+              "pagado"
+            ],
+            "cumple": true
+          }
+        }
+      ]
+    },
+    "H09": {
+      "kind": "Registro funcional archivado",
+      "source": "funcionales.json",
+      "recordedAt": "2026-11-24T11:40:39.897162-05:00",
+      "sha256": "aacab0a82081b0a0608f8ce9f5bdef68aec719eb9198644e4b65bef01a7bcfc0",
+      "controls": [
+        {
+          "name": "archivo-no-imagen",
+          "record": {
+            "observado": 400,
+            "esperado": 400,
+            "cumple": true
+          }
+        },
+        {
+          "name": "subida",
+          "record": {
+            "observado": [
+              200,
+              "pago por verificar"
+            ],
+            "esperado": [
+              200,
+              "pago por verificar"
+            ],
+            "cumple": true
+          }
+        },
+        {
+          "name": "voucher",
+          "record": {
+            "observado": [
+              "image/webp",
+              403
+            ],
+            "esperado": [
+              "image/webp",
+              403
+            ],
+            "cumple": true
+          }
+        }
+      ]
+    },
+    "H10": {
+      "kind": "Registro funcional archivado",
+      "source": "funcionales.json",
+      "recordedAt": "2026-11-24T11:40:39.897162-05:00",
+      "sha256": "aacab0a82081b0a0608f8ce9f5bdef68aec719eb9198644e4b65bef01a7bcfc0",
+      "controls": [
+        {
+          "name": "persistencia",
+          "record": {
+            "observado": [
+              503,
+              false
+            ],
+            "esperado": [
+              503,
+              false
+            ],
+            "cumple": true
+          }
+        },
+        {
+          "name": "error-inesperado",
+          "record": {
+            "observado": [
+              500,
+              false,
+              12
+            ],
+            "esperado": [
+              500,
+              false,
+              12
+            ],
+            "cumple": true
+          }
+        },
+        {
+          "name": "csv",
+          "record": {
+            "observado": [
+              1,
+              [
+                3
+              ],
+              0
+            ],
+            "esperado": [
+              1,
+              [
+                3
+              ],
+              0
+            ],
+            "cumple": true
+          }
+        }
+      ]
+    },
+    "H03": {
+      "kind": "Comprobación HTTP local",
+      "source": "roda-local-h03-h05-observed.json",
+      "recordedAt": "2026-12-07T00:09:02-05:00",
+      "sha256": "2997e435549ce5f132b3df7a9aab7bae3dd14375b4c8fadb895f727337bc4486",
+      "controls": [
+        {
+          "name": "Rutas locales comprobadas",
+          "record": {
+            "/aula.html": 200,
+            "/docs": 404,
+            "/redoc": 404,
+            "/openapi.json": 404
+          }
+        }
+      ]
+    },
+    "H05": {
+      "kind": "Versiones del entorno local",
+      "source": "roda-h05-versiones-verificadas.json",
+      "recordedAt": "2026-12-07T00:14:49-05:00",
+      "sha256": "63d6a2397e618d6dd1e3c0d0f83d3625277ec5f078c00a2cb793baa34d98fe49",
+      "controls": [
+        {
+          "name": "Paquetes antes",
+          "record": {
+            "certifi": "2026.7.22",
+            "pillow": "12.3.0",
+            "python-multipart": "0.0.22"
+          }
+        },
+        {
+          "name": "Paquetes después",
+          "record": {
+            "certifi": "2026.11.20",
+            "pillow": "13.0.0",
+            "python-multipart": "0.0.34"
+          }
+        },
+        {
+          "name": "Comprobaciones posteriores",
+          "record": {
+            "pipCheck": "No broken requirements found.",
+            "multipartHTTP": 200,
+            "conversion": {
+              "formato": "WEBP",
+              "dimension": [
+                12,
+                12
+              ],
+              "miniatura": true
+            },
+            "autoridadesCA": 113,
+            "inventario": {
+              "sku": "AUD-FIL-01",
+              "stock": 10,
+              "reserved": 0,
+              "kardexRows": 1
+            }
+          }
+        }
+      ]
+    }
+  }
+}

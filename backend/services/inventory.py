@@ -20,7 +20,8 @@ def verificar_stock(sku):
         if not p: raise ValueError('SKU no encontrado.')
         p['available']=p['stock']-p['reserved'];return p
 def adjust(d,user_id):
-    if not d.get('reason','').strip(): raise ValueError('Indica el motivo del movimiento.')
+    if type(d.get('product_id')) is not int or d['product_id']<1: raise ValueError('Selecciona un producto válido.')
+    if not isinstance(d.get('reason'), str) or not d['reason'].strip(): raise ValueError('Indica el motivo del movimiento.')
     if type(d.get('quantity')) is not int or not d['quantity']: raise ValueError('La cantidad debe ser un entero distinto de cero.')
     kind=d.get('kind','ajuste')
     if kind not in ['ajuste','merma','ingreso']: raise ValueError('Tipo de movimiento no permitido.')
@@ -28,4 +29,4 @@ def adjust(d,user_id):
     if kind=='ingreso' and d['quantity']<0: raise ValueError('Un ingreso debe sumar unidades.')
     with transaction() as c:
         move(c,d['product_id'],d['quantity'],kind=d.get('kind','ajuste'),reason=d['reason'],user_id=user_id)
-        audit(c,'inventory',d['product_id'],'ajuste',user_id,detail=d)
+        audit(c,'inventory',d['product_id'],'ajuste',user_id,detail={'kind':kind,'quantity':d['quantity'],'reason':d['reason']})

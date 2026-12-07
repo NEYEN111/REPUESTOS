@@ -13,9 +13,11 @@ async def prepare(file):
         raise ValueError('La imagen supera los 8 MB.')
     try:
         image = Image.open(io.BytesIO(raw))
-        image.load()
+        if image.format not in {'JPEG','PNG','WEBP'}:
+            raise ValueError('Adjunta una imagen JPG, PNG o WebP válida.')
         if image.width * image.height > 25_000_000:
             raise ValueError('La imagen es demasiado grande.')
+        image.load()
         image = image.convert('RGB')
         image.thumbnail((1400, 1400))
         large = io.BytesIO()
@@ -23,7 +25,7 @@ async def prepare(file):
         image.thumbnail((360, 360))
         thumb = io.BytesIO()
         image.save(thumb, 'WEBP', quality=85)
-    except (UnidentifiedImageError, OSError):
+    except (Image.DecompressionBombError, UnidentifiedImageError, OSError):
         raise ValueError('Adjunta una imagen JPG, PNG o WebP válida.') from None
     return large.getvalue(), thumb.getvalue()
 

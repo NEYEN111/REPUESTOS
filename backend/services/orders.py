@@ -1,4 +1,4 @@
-import secrets,re
+import hashlib,secrets,re
 from datetime import datetime,timedelta
 from decimal import Decimal,ROUND_HALF_UP
 from backend.db import transaction,connect,one,rows,now,config,audit
@@ -43,7 +43,8 @@ def transition(c,o,state,user_id,actor='usuario',note=''):
     if state in ['cancelado','vencido']: c.execute("UPDATE payments SET status=? WHERE order_id=?",(state,o['id']))
     c.execute('INSERT INTO order_history(order_id,status,note,user_id,actor,created_at) VALUES(?,?,?,?,?,?)',(o['id'],state,note,user_id,actor,now()))
     audit(c,'orders',o['id'],state,user_id,actor)
-def create_order(d,user_id=None):
+def create_order(d,user_id=None,guest_context=''):
+    binding=hashlib.sha256(guest_context.encode()).hexdigest() if guest_context else ''
     for k in ['customer_name','email','phone','document','document_type','delivery','payment_method']:
         if not d.get(k): raise ValueError('Completa todos los datos de contacto y comprobante.')
     if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',d['email']): raise ValueError('Ingresa un correo válido.')
@@ -62,14 +63,19 @@ def create_order(d,user_id=None):
     with transaction() as c:
         expire(c)
         if d.get('idempotency_key'):
-            prior=one(c,'SELECT id,code,guest_token token FROM orders WHERE idempotency_key=?',(d['idempotency_key'],))
-            if prior: return prior
+            prior=one(c,'SELECT id,code,guest_token token,user_id,retry_context FROM orders WHERE idempotency_key=?',(d['idempotency_key'],))
+            if prior:
+                same_account = user_id is not None and prior['user_id'] == user_id
+                same_guest = user_id is None and prior['user_id'] is None and binding and secrets.compare_digest(prior['retry_context'], binding)
+                if not (same_account or same_guest):
+                    raise ValueError('La referencia de compra ya está en uso.')
+                return {k:prior[k] for k in ('id','code','token')}
         if d['delivery']=='envio' and not one(c,'SELECT code FROM ubigeo WHERE code=?',(d['ubigeo'],)): raise ValueError('Selecciona un distrito válido.')
         products=checked_items(c,d.get('items',[]))
         quote=None
         if d.get('quote_id'):
             quote=one(c,'SELECT * FROM quotes WHERE id=?',(d['quote_id'],))
-            if not quote or not ((user_id and quote['user_id']==user_id) or secrets.compare_digest(quote['guest_token'],d.get('quote_token',''))): raise ValueError('Cotización no disponible.')
+            if not quote or not ((user_id and quote['user_id']==user_id) or (quote['user_id'] is None and secrets.compare_digest(quote['guest_token'],d.get('quote_token','')))): raise ValueError('Cotización no disponible.')
             if quote['expires_at']<now() or quote['status']!='vigente': raise ValueError('Esta cotización venció o ya fue convertida.')
             qi=rows(c,'SELECT * FROM quote_items WHERE quote_id=?',(quote['id'],))
             if {(x['product_id'],x['quantity']) for x in qi}!={(p['id'],p['quantity']) for p in products}: raise ValueError('Los productos no coinciden con la cotización.')
@@ -80,6 +86,8 @@ def create_order(d,user_id=None):
         columns=['code','user_id','guest_token','customer_name','email','phone','document_type','document','business_name','delivery','address','ubigeo','shipping_zone','shipping_cents','total_cents','base_cents','tax_cents','status','payment_method','created_at','expires_at','idempotency_key']
         values=[oc,user_id,token,d['customer_name'],d['email'],d['phone'],d['document_type'],d['document'],d.get('business_name',''),d['delivery'],d.get('address',''),d.get('ubigeo',''),d.get('shipping_zone',''),shipping,total,base,total-base,'pendiente de pago',d['payment_method'],stamp,(datetime.fromisoformat(stamp)+timedelta(hours=24)).isoformat(),d.get('idempotency_key') or secrets.token_hex(20)]
         oid=c.execute('INSERT INTO orders('+','.join(columns)+') VALUES('+','.join('?' for _ in values)+')',values).lastrowid
+        if binding and user_id is None:
+            c.execute('UPDATE orders SET retry_context=? WHERE id=?',(binding,oid))
         for p in products:
             c.execute('INSERT INTO order_items(order_id,product_id,sku,name,quantity,price_cents,cost_cents) VALUES(?,?,?,?,?,?,?)',(oid,p['id'],p['sku'],p['name'],p['quantity'],p['price_cents'],p['cost_cents']))
             move(c,p['id'],reserved_delta=p['quantity'],kind='reserva',reason=oc,user_id=user_id,order_id=oid)

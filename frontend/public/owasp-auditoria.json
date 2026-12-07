@@ -2,8 +2,8 @@
   "title": "Evaluación OWASP de RODA",
   "standard": "OWASP Top 10:2025",
   "guide": "WSTG v4.2",
-  "scope": "Copia local de aula con cuentas y datos de práctica. Los resultados se transcriben de la matriz de revisión y de sus evidencias registradas.",
-  "note": "El estado “Conforme” describe el resultado del escenario documentado. No significa que se haya ejecutado un escaneo automático completo. Las pruebas con ZAP se identifican por caso. La revisión de HTTPS real y la aprobación independiente de la compilación quedaron parciales o fuera del alcance local.",
+  "scope": "Registro de la revisión local Fase 3. La página muestra sus resultados; el aula de Render sirve para reproducir las demos y no verifica automáticamente la tienda principal.",
+  "note": "Dictamen local posterior a las correcciones registradas: 43 conformes, 2 parciales y 5 no aplicables. Los 11 hallazgos describen condiciones de la versión previa y su mitigación documentada. Este resultado no es un escaneo integral ni una nueva evaluación del despliegue público.",
   "summary": {
     "Conforme": 43,
     "Parcial": 2,
@@ -22,7 +22,9 @@
           "objective": "El servidor exige el permiso de gestión al consultar o modificar existencias.",
           "tools": [
             "Prueba funcional Python",
-            "Navegador / API"
+            "Navegador / API",
+            "Burp Suite Community",
+            "ZAP (observación pasiva)"
           ],
           "status": "Conforme",
           "result": "Administrador autorizado y cliente autenticado rechazado con HTTP 403. El intento del cliente conservó el saldo y el número de movimientos.",
@@ -31,7 +33,9 @@
             "D2",
             "permiso-cliente",
             "ingreso",
-            "merma"
+            "merma",
+            "D2 · captura Burp y comparación del kardex",
+            "ZAP · muestra pasiva local"
           ],
           "finding": null,
           "severity": null,
@@ -39,7 +43,100 @@
           "remediation": null,
           "demo": {
             "label": "Abrir demo de permisos",
-            "url": "/aula.html#d2"
+            "url": "/aula.html"
+          },
+          "localRun": {
+            "case": "A01-01",
+            "wstg": "WSTG-ATHZ-02",
+            "sku": "AUD-FIL-01",
+            "recordedAt": "2026-12-06T23:49:44-05:00",
+            "environment": "Aula local · SQLite temporal · cuentas de práctica",
+            "burp": {
+              "tool": "Burp Suite Community",
+              "version": "2026.11.3",
+              "method": "POST",
+              "path": "/api/admin/inventory",
+              "role": "cliente",
+              "status": 403,
+              "detail": "No tienes acceso a esta sección.",
+              "eventId": 3,
+              "request": {
+                "contentType": "application/json",
+                "body": {
+                  "product_id": 1,
+                  "kind": "ingreso",
+                  "quantity": 3,
+                  "reason": "Demostración D2 de permisos"
+                }
+              },
+              "response": {
+                "contentType": "application/json",
+                "auditEvent": 3
+              },
+              "image": "/assets/roda-burp-a01-01.webp"
+            },
+            "before": {
+              "stock": 10,
+              "reserved": 0,
+              "movements": 1,
+              "lastMovement": 1,
+              "ledgerSha256": "13a5adec8d2364fb6bfaac3fc4bd73dc9545c8d5aa286b61c0801bbaed3f2eba",
+              "rows": [
+                {
+                  "id": 1,
+                  "quantity": 10,
+                  "reason": "Saldo de apertura del aula",
+                  "available_before": 0,
+                  "available_after": 10
+                }
+              ]
+            },
+            "after": {
+              "stock": 10,
+              "reserved": 0,
+              "movements": 1,
+              "lastMovement": 1,
+              "ledgerSha256": "13a5adec8d2364fb6bfaac3fc4bd73dc9545c8d5aa286b61c0801bbaed3f2eba",
+              "rows": [
+                {
+                  "id": 1,
+                  "quantity": 10,
+                  "reason": "Saldo de apertura del aula",
+                  "available_before": 0,
+                  "available_after": 10
+                }
+              ]
+            },
+            "sameLedger": true,
+            "zap": {
+              "tool": "ZAP",
+              "version": "2.17.1",
+              "mode": "safe",
+              "observedAt": "2026-12-06T23:52:39-05:00",
+              "responses": [
+                {
+                  "path": "/aula.html",
+                  "status": 200,
+                  "headers": {
+                    "content-security-policy": "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+                    "x-frame-options": "DENY",
+                    "x-content-type-options": "nosniff",
+                    "cache-control": "no-store"
+                  }
+                },
+                {
+                  "path": "/api/health",
+                  "status": 200,
+                  "headers": {
+                    "content-security-policy": "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+                    "x-frame-options": "DENY",
+                    "x-content-type-options": "nosniff",
+                    "cache-control": "no-store"
+                  }
+                }
+              ],
+              "alerts": []
+            }
           }
         },
         {
@@ -222,13 +319,70 @@
           "evidence": [
             "A",
             "Z",
-            "cabeceras"
+            "cabeceras",
+            "Captura ZAP 2.17.1",
+            "Comparación de cabeceras antes y después"
           ],
           "finding": "H04",
           "severity": "Media",
           "cause": "La respuesta HTML inicial carecía de CSP y X-Frame-Options. La primera política añadió restricciones de marcos y ZAP señaló directivas pendientes.",
           "remediation": "La política final restringe scripts y conexiones al origen propio, bloquea marcos y objetos e impide bases externas. Permite atributos de estilo en línea que utiliza la interfaz.",
-          "demo": null
+          "demo": null,
+          "headerRun": {
+            "before": {
+              "source": "Respuesta previa archivada · 01-antes.json",
+              "items": [
+                {
+                  "label": "Respuesta",
+                  "value": "HTTP 200"
+                },
+                {
+                  "label": "Content-Security-Policy",
+                  "value": "Ausente"
+                },
+                {
+                  "label": "X-Frame-Options",
+                  "value": "Ausente"
+                }
+              ],
+              "recordedAt": "2026-11-24T11:26:49.4326099-05:00"
+            },
+            "after": {
+              "source": "Respuesta observada en ZAP 2.17.1 · modo seguro",
+              "items": [
+                {
+                  "label": "Solicitud",
+                  "value": "GET /aula.html"
+                },
+                {
+                  "label": "Respuesta",
+                  "value": "HTTP 200"
+                },
+                {
+                  "label": "Directiva de marcos de CSP",
+                  "value": "frame-ancestors 'none'"
+                },
+                {
+                  "label": "X-Frame-Options",
+                  "value": "DENY"
+                }
+              ],
+              "recordedAt": "2026-12-07T00:01:07-05:00",
+              "policy": "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+            },
+            "capture": {
+              "url": "/assets/roda-zap-a02-05.webp",
+              "alt": "ZAP en modo seguro: GET /aula.html devuelve HTTP 200 con Content-Security-Policy y X-Frame-Options.",
+              "caption": "ZAP 2.17.1 · Cabeceras de la respuesta de aula.html obtenida sin sesión de usuario.",
+              "width": 1536,
+              "height": 625
+            },
+            "verified": [
+              "La respuesta anterior carecía de las dos cabeceras de protección.",
+              "La respuesta actual conserva HTTP 200 e incluye una política de contenido con frame-ancestors none y X-Frame-Options DENY."
+            ],
+            "scope": "Muestra de la página pública del aula. Se verificó la presencia y el valor de las cabeceras."
+          }
         }
       ]
     },

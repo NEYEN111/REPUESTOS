@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Hallazgos de la revisión OWASP de RODA, con causa, reproducción, impacto potencial, evidencia y mitigación documentada.">
+  <title>Hallazgos y correcciones · RODA</title>
+  <link rel="stylesheet" href="/hallazgos.css">
+  <script src="/hallazgos.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/aula.html"><strong>RODA <i>/</i></strong><span>Aula de auditoría</span></a>
+    <nav aria-label="Aula">
+      <a class="navlink" href="/evaluacion.html">Casos WSTG</a>
+      <a class="navlink active" href="/hallazgos.html" aria-current="page">Hallazgos</a>
+      <a class="navlink" href="/aula.html">Demos de inventario</a>
+      <a class="navlink" href="/gestion/auditoria">Auditoría</a>
+    </nav>
+  </header>
+  <main>
+    <section class="page-head">
+      <div>
+        <p class="eyebrow">REVISIÓN DE SEGURIDAD · RODA</p>
+        <h1>Hallazgos y correcciones</h1>
+        <p class="lede">Consulta qué se observó, cómo reproducirlo y qué mitigación quedó registrada.</p>
+      </div>
+      <a class="outline-link" href="/evaluacion.html">Ver los 50 casos WSTG <span aria-hidden="true">→</span></a>
+    </section>
+    <section id="summary" class="summary" aria-label="Resumen de hallazgos"></section>
+    <aside class="notice" role="note"><span class="notice-mark" aria-hidden="true">i</span><p id="source-note">Cargando alcance de la revisión…</p></aside>
+    <section class="workspace" aria-label="Registro de hallazgos">
+      <aside class="finding-panel">
+        <div class="panel-head"><div><p class="eyebrow">REGISTRO</p><h2>Hallazgos</h2></div><span id="total" class="total-pill"></span></div>
+        <label class="search-label">Buscar por ID, categoría o texto<input id="query" type="search" placeholder="Ej. H08, pagos, cookie"></label>
+        <label class="filter-label">Severidad<select id="severity"><option value="">Todas</option><option>Crítica</option><option>Alta</option><option>Media</option><option>Baja</option></select></label>
+        <div id="finding-list" class="finding-list" aria-live="polite"></div>
+      </aside>
+      <article id="detail" class="detail-panel" aria-live="polite" aria-busy="true">
+        <div class="loading"><span class="loader" aria-hidden="true"></span><p>Cargando evidencia del hallazgo…</p></div>
+      </article>
+    </section>
+    <section class="tools-section">
+      <div class="section-title"><div><p class="eyebrow">MÉTODO</p><h2>Herramientas y técnicas utilizadas</h2></div><span class="count-note">Casos que registran cada herramienta; no es cantidad de ejecuciones.</span></div>
+      <div id="tools" class="tool-grid"></div>
+    </section>
+    <section class="demo-callout">
+      <div><p class="eyebrow">DEMOSTRACIÓN EN VIVO</p><h2>Comprueba las reglas de inventario</h2><p>El administrador registra un ingreso y una merma. Después, el cliente intenta ajustar el stock y el sistema rechaza la operación.</p></div>
+      <a class="primary-link" href="/aula.html">Abrir D1 y D2 <span aria-hidden="true">→</span></a>
+    </section>
+    <footer>RODA · Aula de auditoría · Datos de práctica</footer>
+  </main>
+</body>
+</html>

@@ -16,6 +16,8 @@ AULA_ROUTES = {
     'GET': {
         '/', '/aula.html', '/aula.js', '/aula.css',
         '/evaluacion.html', '/evaluacion.js', '/evaluacion.css', '/owasp-auditoria.json',
+        '/hallazgos.html', '/hallazgos.js', '/hallazgos.css', '/owasp-hallazgos.json',
+        '/evidencia.html', '/evidencia.css', '/evidencia.js', '/evidencia-fuentes.json',
         '/gestion/movimientos', '/gestion/auditoria',
         '/api/health', '/api/config', '/api/auth/me', '/api/vehicles', '/api/categories',
         '/api/admin/list/inventory', '/api/admin/list/movements', '/api/admin/audit',
@@ -34,6 +36,7 @@ def classroom_route(method, path):
         return True
     return method == 'GET' and (path.startswith(('/assets/', '/media/fonts/'))
                                 or (path.startswith('/api/admin/audit/') and path.rsplit('/', 1)[-1].isdigit()))
+
 
 def capture_window(stamp):
     hour,minute=int(stamp[11:13]),int(stamp[14:16])
@@ -76,68 +79,78 @@ async def lifespan(app):
         task.cancel()
         agent_task.cancel()
         await asyncio.gather(task,agent_task,return_exceptions=True)
-app=FastAPI(title='Tienda de repuestos · API',lifespan=lifespan)
+app=FastAPI(title='Tienda de repuestos · API', lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 @app.exception_handler(ValueError)
 async def value_error(request,exc): return JSONResponse({'detail':str(exc)},status_code=400)
 @app.exception_handler(IntegrityError)
 async def integrity_error(request,exc): return JSONResponse({'detail':'Los datos están duplicados o tienen una referencia no válida.'},status_code=400)
 @app.exception_handler(RequestValidationError)
 async def validation_error(request,exc): return JSONResponse({'detail':'Revisa los campos obligatorios y sus formatos.'},status_code=422)
+@app.exception_handler(sqlite3.OperationalError)
+async def unavailable(request, exc):
+    logging.error('Persistencia local no disponible. Clase: %s', type(exc).__name__)
+    return JSONResponse({'detail':'No se pudo acceder a los datos. Reintenta en un momento.'}, status_code=503)
+
 @app.middleware('http')
 async def secure_headers(request,call_next):
     if AULA and not classroom_route(request.method, request.url.path):
         return JSONResponse({'detail': 'Esta ruta no está disponible en el aula.'}, status_code=404)
-    if request.method not in ['GET','HEAD','OPTIONS']:
-        origin=request.headers.get('origin')
-        if origin:
-            allowed={item.strip().rstrip('/') for item in os.getenv('APP_ORIGINS','').split(',') if item.strip()}
-            allowed.update({'http://127.0.0.1:8000','http://localhost:8000','http://127.0.0.1:5173','http://localhost:5173'})
-            # Render terminates HTTPS at its proxy; the browser's same-origin URL
-            # still uses the public Host and forwarded scheme.
-            host=request.headers.get('host','').lower()
-            scheme=request.headers.get('x-forwarded-proto',request.url.scheme).split(',')[0].strip().lower()
-            parsed=urlsplit(origin)
-            same_origin=parsed.netloc.lower()==host and parsed.scheme.lower()==scheme
-            if origin.rstrip('/') not in allowed and not same_origin:
-                return JSONResponse({'detail':'Origen no autorizado.'},status_code=403)
-    response=await call_next(request)
-    response.headers['X-Content-Type-Options']='nosniff';response.headers['Referrer-Policy']='same-origin'
-    response.headers['X-Frame-Options']='DENY'
-    response.headers['Content-Security-Policy']="frame-ancestors 'none'; object-src 'none'; base-uri 'self'"
+    from backend.services.security_events import record
+    origin = request.headers.get('origin')
+    unsafe = request.method not in {'GET','HEAD','OPTIONS'}
+    cross_site = request.headers.get('sec-fetch-site') == 'cross-site'
+    if unsafe and (cross_site or (origin and origin != str(request.base_url).rstrip('/'))):
+        response = JSONResponse({'detail':'Origen no autorizado.'},status_code=403)
+    else:
+        try:
+            response = await call_next(request)
+        except Exception as exc:
+            import traceback
+            reference = secrets.token_hex(6)
+            frames = traceback.extract_tb(exc.__traceback__)
+            location = f'{Path(frames[-1].filename).name}:{frames[-1].lineno}' if frames else 'desconocida'
+            logging.error('Incidente %s · %s · %s', reference, type(exc).__name__, location)
+            response = JSONResponse({'detail':'Error interno. Conserva la referencia para soporte.','referencia':reference},status_code=500)
+    response.headers['X-Content-Type-Options'] = 'nosniff'
+    response.headers['Referrer-Policy'] = 'same-origin'
+    response.headers['X-Frame-Options'] = 'DENY'
+    response.headers['Content-Security-Policy'] = (
+        "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; "
+        "style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
+        "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'")
     if request.url.path.startswith('/api') or response.headers.get('content-type','').startswith('text/html'):
         response.headers['Cache-Control']='no-store'
-    if request.method in ('POST','PUT','PATCH','DELETE'):
-        route = getattr(request.scope.get('route'), 'path', None)
-        action = None
-        if route == '/api/auth/login':
-            if response.status_code == 200:
-                action = 'ingreso_aceptado'
-            elif response.status_code in (400,401,403,422):
-                action = 'ingreso_rechazado'
-        elif response.status_code == 403 and route:
-            action = 'permiso_denegado'
-        if action:
-            from backend.services.security_events import record
-            try:
-                event_id, alert_id = await asyncio.to_thread(
-                    record, action, route, getattr(request.state,'user_id',None),
-                    status=response.status_code, method=request.method, role=getattr(request.state,'user_role',None),
-                )
-                if AULA and action == 'permiso_denegado' and route == '/api/admin/inventory':
-                    response.headers['X-RODA-Audit-Event'] = str(event_id)
-                    if alert_id is not None:
-                        response.headers['X-RODA-Audit-Alert'] = str(alert_id)
-            except DatabaseError as exc:
-                logging.error('No se pudo guardar un evento de seguridad (%s).', type(exc).__name__)
+    route = getattr(request.scope.get('route'), 'path', None)
+    action = None
+    if route == '/api/auth/login':
+        if response.status_code == 200:
+            action = 'ingreso_aceptado'
+        elif response.status_code in (400, 401, 403, 422):
+            action = 'ingreso_rechazado'
+    elif response.status_code == 403 and route:
+        action = 'permiso_denegado'
+    if action:
+        try:
+            user_id = getattr(request.state, 'user_id', None)
+            event_id, alert_id = await asyncio.to_thread(
+                record, action, route, user_id, status=response.status_code,
+                method=request.method, role=getattr(request.state, 'user_role', None),
+            )
+            if action == 'permiso_denegado' and route == '/api/admin/inventory' and user_id:
+                response.headers['X-RODA-Audit-Event'] = str(event_id)
+                if alert_id is not None:
+                    response.headers['X-RODA-Audit-Alert'] = str(alert_id)
+        except DatabaseError:
+            logging.error('No se pudo persistir el evento de seguridad %s.', action)
     return response
+
 def current_user(request:Request):
     token=request.cookies.get('session','')
     if token.startswith('demo_') and not customers.demo_enabled(): return None
     with connect() as c:
         u=one(c,'SELECT u.* FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires_at>?',(token,now()))
-        if u:
-            request.state.user_id = u['id']
-            request.state.user_role = u['role']
+        request.state.user_id = u['id'] if u else None
+        request.state.user_role = u['role'] if u else None
         return customers.public_user(u) if u else None
 def require_user(u=Depends(current_user)):
     if not u: raise HTTPException(401,'Inicia sesión para continuar.')
@@ -154,17 +167,21 @@ app.include_router(agent_router(admin))
 def owner(record,u,token=''):
     if not record: raise HTTPException(404,'Registro no encontrado.')
     if u and (u['role'] in ['admin','empleado'] or record['user_id']==u['id']): return
-    if token and secrets.compare_digest(record['guest_token'],token): return
+    if record['user_id'] is None and token and secrets.compare_digest(record['guest_token'],token): return
     raise HTTPException(403,'No tienes acceso a este registro.')
 def session_response(response,result,request,max_age=604800):
     token,u=result
     request.state.user_id = u['id']
     request.state.user_role = u['role']
-    secure=request.headers.get('x-forwarded-proto',request.url.scheme).split(',')[0].strip().lower()=='https'
+    secure=request.url.scheme=='https'
     response.set_cookie('session',token,httponly=True,samesite='lax',secure=secure,max_age=max_age)
     return u
 @app.get('/api/config')
-def get_config(): return {**config(), 'ASSISTANT_ENABLED': assistant.enabled(), 'DEMO_ACCESS_ENABLED':customers.demo_enabled(), 'AULA_ENABLED': AULA}
+def get_config(request:Request,response:Response):
+    if not request.cookies.get('checkout_context'):
+        response.set_cookie('checkout_context',secrets.token_urlsafe(32),httponly=True,
+                            samesite='lax',secure=request.url.scheme=='https',max_age=604800)
+    return {**config(), 'ASSISTANT_ENABLED': assistant.enabled(), 'DEMO_ACCESS_ENABLED':customers.demo_enabled()}
 @app.get('/api/health')
 def health(): return {'ok':True}
 @app.post('/api/auth/login')
@@ -252,7 +269,11 @@ def quote_detail(qid:int,token:str='',u=Depends(current_user)):
         if q['status']=='vigente' and q['expires_at']<now(): q['status']='vencida'
         return q
 @app.post('/api/orders')
-def create_order(d:dict,u=Depends(current_user)): return orders.create_order(d,u['id'] if u else None)
+def create_order(d:dict,request:Request,u=Depends(current_user)):
+    context=request.cookies.get('checkout_context','')
+    if not u and d.get('idempotency_key') and not context:
+        raise HTTPException(409,'Actualiza la tienda antes de confirmar tu pedido.')
+    return orders.create_order(d,u['id'] if u else None,guest_context=context)
 @app.get('/api/account/orders')
 def my_orders(u=Depends(require_user)):
     with transaction() as c:
@@ -264,6 +285,8 @@ def my_quotes(u=Depends(require_user)):
 @app.get('/api/orders/{oid}')
 def order_detail(oid:int,token:str='',u=Depends(current_user)):
     o=orders.order_detail(oid);owner(o,u,token)
+    o.pop('retry_context',None)
+    o.pop('idempotency_key',None)
     if not u or u['role']=='cliente':
         for i in o['items']: i.pop('cost_cents',None)
     return o
@@ -360,12 +383,18 @@ def remove_image(iid:int,u=Depends(staff)):
 @app.post('/api/admin/inventory')
 def adjust(d:dict,u=Depends(staff)): inventory.adjust(d,u['id']);return {'ok':True}
 @app.post('/api/admin/orders/{oid}/verify')
-def verify_payment(oid:int,d:dict,u=Depends(staff)): provider.verify(oid,bool(d.get('accepted')),u['id'],d.get('note',''));return {'ok':True}
+def verify_payment(oid:int,d:dict,u=Depends(staff)):
+    if type(d.get('accepted')) is not bool:
+        raise ValueError('Indica si el pago se acepta o se rechaza.')
+    provider.verify(oid,d['accepted'],u['id'],d.get('note',''))
+    return {'ok':True}
 @app.put('/api/admin/orders/{oid}/status')
 def status(oid:int,d:dict,u=Depends(staff)):
     if d.get('status')=='pagado': raise ValueError('Confirma el pago desde la verificación de pagos.')
     if d.get('status') in ['preparando','enviado','listo para recojo','entregado']:
         operations.save_shipment(oid,d,u['id']);return {'ok':True}
+    if d.get('status') not in ('cancelado','vencido'):
+        raise ValueError('Usa el flujo de pago o entrega correspondiente.')
     with transaction() as c:
         o=one(c,'SELECT * FROM orders WHERE id=?',(oid,))
         if not o: raise ValueError('Pedido no encontrado.')
@@ -543,7 +572,9 @@ async def import_products(file:UploadFile=File(...),u=Depends(staff)):
             with connect() as c: p=one(c,'SELECT id FROM products WHERE sku=?',(d['sku'],))
             d['compatibility']=json.loads(d['compatibility']) if d.get('compatibility') else catalog.product_detail(p['id'],admin=True)['compatibility'] if p else []
             catalog.save_product(d,u['id'],p['id'] if p else None)
-        except (ValueError,KeyError,DatabaseError) as e: results.append({'row':n,'error':str(e)})
+        except ValueError as e: results.append({'row':n,'error':str(e)})
+        except (KeyError,TypeError): results.append({'row':n,'error':'Faltan campos o el formato de la fila es incorrecto.'})
+        except IntegrityError: results.append({'row':n,'error':'La fila contiene una referencia inválida o duplicada.'})
     return {'imported':len(data)-len(results),'errors':results}
 
 @app.get('/api/admin/ml/overview')
@@ -621,10 +652,13 @@ app.mount('/media',StaticFiles(directory=ROOT/'backend/static'),name='media')
 DIST=ROOT/'frontend/dist'
 @app.get('/{path:path}')
 def frontend(path:str):
-    if path.startswith('api/'): raise HTTPException(404,'Ruta no encontrada.')
+    if path.startswith('api/') or path in {'docs','redoc','openapi.json'}: raise HTTPException(404,'Ruta no encontrada.')
     if AULA and not path:
-        path = 'aula.html'
+        path='aula.html'
     file=(DIST/path).resolve()
-    if file.is_relative_to(DIST.resolve()) and file.is_file(): return FileResponse(file)
+    allowed = path in {'index.html','aula.html','aula.css','aula.js','evaluacion.html','evaluacion.css','evaluacion.js','owasp-auditoria.json','hallazgos.html','hallazgos.css','hallazgos.js','owasp-hallazgos.json','evidencia.html','evidencia.css','evidencia.js','evidencia-fuentes.json'} or (
+        file.is_relative_to((DIST/'assets').resolve()) and file.suffix in {'.js','.css','.woff','.woff2','.svg','.webp','.png'})
+    if allowed and file.is_relative_to(DIST.resolve()) and file.is_file(): return FileResponse(file)
+    if file.suffix or any(part.startswith('.') for part in Path(path).parts): raise HTTPException(404,'Ruta no encontrada.')
     if (DIST/'index.html').exists(): return FileResponse(DIST/'index.html')
     return JSONResponse({'detail':'Ejecuta el script de arranque para compilar la tienda.'},status_code=503)

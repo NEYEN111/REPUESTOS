@@ -9,6 +9,7 @@ def migrate(c):
     c.execute(f'''CREATE TABLE IF NOT EXISTS ml_lab_artifacts(
       name TEXT PRIMARY KEY, content {binary_type} NOT NULL, updated_at TEXT NOT NULL)''')
     for table, column, declaration in [
+        ('orders','retry_context',"TEXT NOT NULL DEFAULT ''"),
         ('purchase_orders', 'expected_at', "TEXT NOT NULL DEFAULT ''"),
         ('purchase_orders', 'note', "TEXT NOT NULL DEFAULT ''"),
         ('purchase_orders', 'request_key', 'TEXT'),
