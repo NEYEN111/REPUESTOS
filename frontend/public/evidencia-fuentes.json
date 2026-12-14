@@ -294,6 +294,17 @@
             "/openapi.json": 404
           }
         }
+      ],
+      "sources": [
+        {
+          "source": "archivos-publicos.json",
+          "label": "Inventario de recursos públicos",
+          "summary": {
+            "backend/static": 2153,
+            "frontend/dist": 6
+          },
+          "sha256": "c8eee111dd059184dfcea8db5bc6de338ac94cc8cc6cb8c61b3c633e56bc7152"
+        }
       ]
     },
     "H05": {
@@ -339,6 +350,56 @@
               "kardexRows": 1
             }
           }
+        }
+      ],
+      "sources": [
+        {
+          "source": "dependencias-python-antes.json",
+          "label": "Antes · inventario Python",
+          "summary": {
+            "certifi": "2026.7.22 · 2 avisos",
+            "pillow": "12.3.0 · 58 avisos",
+            "python-multipart": "0.0.22 · 10 avisos"
+          },
+          "sha256": "504c9c5cb4b9fb8289a34e002ae7ac00a4ae547891674615e78c7895de9dd3ec"
+        },
+        {
+          "source": "dependencias-npm-antes.json",
+          "label": "Antes · npm audit",
+          "summary": {
+            "total": 1,
+            "moderadas": 1
+          },
+          "sha256": "e3e4d1cd7eca5f72119b892dc558270dd8d85ad1c7c5124d7b5d3d3e28786384"
+        },
+        {
+          "source": "dependencias-python.json",
+          "label": "Después · inventario Python",
+          "summary": {
+            "certifi": "2026.11.20 · 0 avisos",
+            "pillow": "13.0.0 · 0 avisos",
+            "python-multipart": "0.0.34 · 0 avisos"
+          },
+          "sha256": "60cdb0afdfe94079b18b8716f7daa28474b658b8ab5d3209eee2c12549485105"
+        },
+        {
+          "source": "dependencias-npm.json",
+          "label": "Después · npm audit",
+          "summary": {
+            "total": 0,
+            "moderadas": 0
+          },
+          "sha256": "ec888b091ba39237482fd8e1c45de1254ecb94fa8e4fdb0ee098d8cc1f33afc8"
+        },
+        {
+          "source": "compilacion.json",
+          "label": "Compilación local",
+          "summary": {
+            "vite": "6.4.6",
+            "registros_con_origen": 126,
+            "con_integridad": 126
+          },
+          "sha256": "c38b00052bfb94ac782e3a38dd43540dfcc4acc9b2abf287af360594d82fc193"
         }
       ]
     },

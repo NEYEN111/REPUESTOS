@@ -58,7 +58,7 @@ function renderEvidence(review) {
     '" alt="' + escape(item.alt) + '" width="' + escape(item.width) + '" height="' + escape(item.height) +
     '"></a><figcaption>' + escape(item.caption) + '</figcaption></figure>'
   ).join('');
-  const currentEvidence = current ? '<div class="evidence-current">' + renderStage('Estado de la copia local actual', current) +
+  const currentEvidence = current ? '<div class="evidence-current">' + renderStage('Última verificación local registrada', current) +
     (outcome ? '<p class="evidence-outcome">' + escape(outcome) + '</p>' : '') + '</div>' : '';
   const availability = captureNote ? '<p class="evidence-availability"><strong>Capturas y registros.</strong> ' + escape(captureNote) +
     (recordUrl ? ' <a href="' + escape(recordUrl) + '">Abrir registro contrastable</a>.' : '') + '</p>' : '';
