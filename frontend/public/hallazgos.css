@@ -27,3 +27,9 @@
 .evidence-outcome { padding: 9px 12px; margin: 6px 0 0; border-left: 3px solid #21614f; background: #eff6f2; color: #184a3d; font-size: 13px; }
 
 .evidence-availability { margin: 12px 0 0; font-size: 13px; color: var(--muted); }
+
+.follow-up, .verified-label { display:inline-block; padding:4px 8px; border-radius:3px; font-size:12px; font-weight:650; }
+.follow-up { color:#765011; background:#fff2cf; }
+.verified-label { color:#185a48; background:#e4f5ed; }
+#detail { scroll-margin-top:12px; }
+.tool-grid { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); }

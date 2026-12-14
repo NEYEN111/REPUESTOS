@@ -14,7 +14,7 @@ from backend.services import agent_data,agents
 AULA = os.getenv('RODA_AULA') == '1'
 AULA_ROUTES = {
     'GET': {
-        '/', '/aula.html', '/aula.js', '/aula.css', '/sustentacion.html',
+        '/', '/aula.html', '/aula.js', '/aula.css', '/sustentacion.html', '/auditoria.html',
         '/evaluacion.html', '/evaluacion.js', '/evaluacion.css', '/owasp-auditoria.json',
         '/hallazgos.html', '/hallazgos.js', '/hallazgos.css', '/owasp-hallazgos.json',
         '/evidencia.html', '/evidencia.css', '/evidencia.js', '/evidencia-fuentes.json',
@@ -654,9 +654,12 @@ DIST=ROOT/'frontend/dist'
 def frontend(path:str):
     if path.startswith('api/') or path in {'docs','redoc','openapi.json'}: raise HTTPException(404,'Ruta no encontrada.')
     if AULA and not path:
-        path='aula.html'
+        path='auditoria.html'
+    if AULA and path == 'sustentacion.html':
+        from fastapi.responses import RedirectResponse
+        return RedirectResponse('/auditoria.html', status_code=308)
     file=(DIST/path).resolve()
-    allowed = path in {'index.html','aula.html','aula.css','aula.js','sustentacion.html','evaluacion.html','evaluacion.css','evaluacion.js','owasp-auditoria.json','hallazgos.html','hallazgos.css','hallazgos.js','owasp-hallazgos.json','evidencia.html','evidencia.css','evidencia.js','evidencia-fuentes.json'} or (
+    allowed = path in {'index.html','aula.html','aula.css','aula.js','auditoria.html','evaluacion.html','evaluacion.css','evaluacion.js','owasp-auditoria.json','hallazgos.html','hallazgos.css','hallazgos.js','owasp-hallazgos.json','evidencia.html','evidencia.css','evidencia.js','evidencia-fuentes.json'} or (
         file.is_relative_to((DIST/'assets').resolve()) and file.suffix in {'.js','.css','.woff','.woff2','.svg','.webp','.png'})
     if allowed and file.is_relative_to(DIST.resolve()) and file.is_file(): return FileResponse(file)
     if file.suffix or any(part.startswith('.') for part in Path(path).parts): raise HTTPException(404,'Ruta no encontrada.')

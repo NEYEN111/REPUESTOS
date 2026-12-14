@@ -31,15 +31,16 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
       {aula ? <a className="management-brand" href="/aula.html"><span>{config.name}<i>/</i></span><small>AULA DE AUDITORÍA</small></a>
         : <Link className="management-brand" to="/gestion"><span>{config.name}<i>/</i></span><small>ÁREA DE TRABAJO</small></Link>}
       {aula ? <nav aria-label="Evidencias del aula">
+        <a href="/auditoria.html"><LayoutDashboard size={18} aria-hidden="true" />Auditoría web</a>
         <NavLink to="/gestion/movimientos"><RotateCcw size={18} aria-hidden="true" />Kardex</NavLink>
-        <NavLink to="/gestion/auditoria"><FileText size={18} aria-hidden="true" />Auditoría</NavLink>
+        <NavLink to="/gestion/auditoria"><FileText size={18} aria-hidden="true" />Bitácora</NavLink>
       </nav> : <nav aria-label="Gestión de la tienda">
         <p className="nav-group-label">OPERACIONES</p>
         {primary.map(([path, label, Icon]) => <NavLink key={path} to={'/gestion' + (path ? '/' + path : '')} end={!path}><Icon size={18} aria-hidden="true" />{label}</NavLink>)}
         {user.role==='admin'&&<NavLink to="/gestion/agentes"><Network size={18} aria-hidden="true"/>Agentes</NavLink>}
         {groups.map(g => <details key={g.name + pathname} open={g.links.some(([path]) => pathname === '/gestion/' + path)}><summary>{g.name}<ChevronDown size={15} aria-hidden="true" /></summary>{g.links.map(([path, label, Icon]: any) => <NavLink key={path} end to={'/gestion/' + path}><Icon size={16} aria-hidden="true" />{label}</NavLink>)}</details>)}
       </nav>}
-      {aula ? <a className="management-store-link" href="/aula.html">Volver a las demos<ArrowUpRight size={16} /></a>
+      {aula ? <a className="management-store-link" href="/aula.html">Inventario y permisos<ArrowUpRight size={16} /></a>
         : <Link className="management-store-link" to="/tienda"><Store size={18} />Ir a la tienda<ArrowUpRight size={16} /></Link>}
     </aside>
     <div className="management-body">

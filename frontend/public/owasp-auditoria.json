@@ -2,7 +2,7 @@
   "title": "Evaluación OWASP de RODA",
   "standard": "OWASP Top 10:2025",
   "guide": "WSTG v4.2",
-  "scope": "Registro de la revisión local Fase 3. La página muestra sus resultados; el aula de Render sirve para reproducir las demos y no verifica automáticamente la tienda principal.",
+  "scope": "Revisión de la copia aislada de RODA · 24 de noviembre al 7 de diciembre de 2026.",
   "note": "Dictamen local posterior a las correcciones registradas: 43 conformes, 2 parciales y 5 no aplicables. Los 11 hallazgos describen condiciones de la versión previa y su mitigación documentada. Este resultado no es un escaneo integral ni una nueva evaluación del despliegue público.",
   "summary": {
     "Conforme": 43,
@@ -42,7 +42,7 @@
           "cause": null,
           "remediation": null,
           "demo": {
-            "label": "Abrir demo de permisos",
+            "label": "Consultar permisos",
             "url": "/aula.html"
           },
           "localRun": {
@@ -209,7 +209,7 @@
             "Revisión de código"
           ],
           "status": "Conforme",
-          "result": "Para escrituras de navegador se compara el origen con el de la aplicación y se rechaza tráfico marcado cross-site. El caso de formulario externo recibió 403; las escrituras de la demo local funcionaron.",
+          "result": "Para escrituras de navegador se compara el origen con el de la aplicación y se rechaza tráfico marcado cross-site. El caso de formulario externo recibió 403; las escrituras autorizadas del aula funcionaron.",
           "evidence": [
             "CH",
             "guardia-externa",
@@ -714,7 +714,7 @@
           "id": "A06-01",
           "wstg": "BUSL-01",
           "area": "Inventario y kardex",
-          "objective": "Verificar reglas de cantidad, stock y reservas en el servidor. Caso de demo D1.",
+          "objective": "Verificar reglas de cantidad, stock y reservas en el servidor. Control D1.",
           "tools": [
             "Revisión de código",
             "Prueba funcional Python"
@@ -732,7 +732,7 @@
           "cause": "Las reglas de stock y la transacción ya existían. El identificador y el tipo del motivo no tenían una validación explícita al entrar al servicio, y se registraba la estructura completa del ajuste.",
           "remediation": "Se validaron el identificador y el motivo y se seleccionaron los campos del detalle. Se comprobó que un fallo posterior revierte el movimiento junto con el saldo.",
           "demo": {
-            "label": "Abrir demo de inventario",
+            "label": "Consultar inventario",
             "url": "/aula.html#d1"
           }
         },
@@ -869,14 +869,14 @@
         {
           "id": "A07-03",
           "wstg": "ATHN-10",
-          "area": "Acceso de demostración",
-          "objective": "Identificar si el modo demo está disponible en el entorno y contrastarlo con el acta.",
+          "area": "Acceso rápido",
+          "objective": "Identificar si el acceso rápido está disponible en el entorno y contrastarlo con el acta.",
           "tools": [
             "Revisión de código",
             "Navegador / API"
           ],
           "status": "Conforme",
-          "result": "El perfil del aula desactiva el ingreso rápido. La configuración devuelta por el backend confirmó el valor falso y la demo utilizó cuentas con contraseña.",
+          "result": "El perfil del aula desactiva el ingreso rápido. La configuración devuelta por el backend confirmó el valor falso y el aula utilizó cuentas con contraseña.",
           "evidence": [
             "CH",
             "demo"

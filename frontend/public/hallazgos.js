@@ -18,7 +18,7 @@ function renderSummary() {
 function renderTools() {
   byId('tools').innerHTML = data.tools.map(tool =>
     '<article class="tool-card"><h3>' + escape(tool.name) + '</h3><p>' + escape(tool.description) + '</p>' +
-    '<span class="tool-count">Registrada en ' + tool.caseCount + ' casos</span>' +
+    '<span class="tool-count">Registrada en ' + tool.caseCount + (tool.caseCount === 1 ? ' caso' : ' casos') + '</span>' +
     '<div class="tool-cases">' + escape(tool.cases.join(' · ')) + '</div></article>'
   ).join('');
 }
@@ -28,7 +28,7 @@ function renderList() {
   const severity = byId('severity').value;
   const list = data.findings.filter(finding =>
     (!severity || finding.severity === severity) &&
-    normalize([finding.id, finding.title, finding.cause, finding.mitigation, ...finding.categories].join(' ')).includes(query)
+    normalize([finding.id, finding.title, finding.cause, finding.mitigation, ...finding.tools, ...finding.categories, ...finding.cases.map(item => item.id)].join(' ')).includes(query)
   );
   byId('total').textContent = list.length + ' de ' + data.findings.length;
   if (!list.some(finding => finding.id === active)) active = list[0]?.id;
@@ -80,29 +80,38 @@ function renderDetail() {
     return;
   }
   const { review } = finding;
+  const url = new URL(location.href);
+  url.searchParams.set('hallazgo', finding.id);
+  history.replaceState(null, '', url);
+  const partial = finding.cases.filter(item => item.status === 'Parcial');
+  const followUp = partial.length
+    ? '<a class="follow-up" href="/auditoria.html#seguimiento">Verificación pendiente · ' + partial.map(item => escape(item.id)).join(', ') + ' →</a>'
+    : '<span class="verified-label">Corregido en la copia local</span>';
   const cases = finding.cases.map(item => {
     const guide = item.wstg === 'Complementaria' ? 'Control complementario' : 'WSTG-' + item.wstg;
     return '<a class="linked-case" href="/evaluacion.html?case=' + encodeURIComponent(item.id) + '">' +
       escape(item.id + ' · ' + guide + ' · ' + item.status) + '</a>';
   }).join('');
+  const related = finding.id === 'H11'
+    ? '<a class="linked-case" href="/evaluacion.html?case=A01-01">A01-01 · Burp y comparación del kardex</a>' : '';
   const category = finding.categories.map(code => '<span class="category-chip">OWASP ' + escape(code) + ':2025</span>').join(' ');
   const verified = review ? '<section class="detail-card"><h3>Qué se verificó</h3><ul class="finding-checks">' +
     review.verified.map(item => '<li>' + escape(item) + '</li>').join('') + '</ul></section>' :
     card('Resultado de la revisión', finding.validation);
   panel.innerHTML = '<header class="detail-head"><div><span class="finding-code">HALLAZGO ' + escape(finding.id) +
-    '</span><h2>' + escape(finding.title) + '</h2><p class="detail-subtitle">' + category +
+    '</span><h2>' + escape(finding.title) + '</h2><p class="detail-subtitle">' + category + ' ' + followUp +
     '</p></div><span class="severity severity--' + escape(finding.severity) + '">Severidad ' +
     escape(finding.severity.toLocaleLowerCase('es-PE')) + '</span></header>' + renderEvidence(review) +
     '<div class="detail-grid">' +
     (review ? card('Justificación de severidad', review.severityReason, 'impact-card') : '') + verified +
     card('Causa raíz', finding.cause) + card('Mitigación registrada', finding.mitigation, 'mitigation-card') +
     card('Comprobación documentada', finding.reproduction) + card('Impacto potencial', finding.potentialImpact) +
-    card('Cómo se confirmó', review?.assessment ?? finding.evidenceNote, 'false-positive-card wide') +
+    card('Validación y descarte de falso positivo', review?.assessment ?? finding.evidenceNote, 'false-positive-card wide') +
     '<section class="detail-card wide"><h3>Referencias de código</h3><div class="code-refs">' +
     '<div class="code-ref"><span>Versión previa</span><code>' + escape(finding.codeReferences.antes) + '</code></div>' +
     '<div class="code-ref"><span>Cambio registrado</span><code>' + escape(finding.codeReferences.despues) + '</code></div>' +
     '</div></section>' +
-    '<section class="detail-card wide"><h3>Casos y fuentes registradas</h3><div class="linked-cases">' + cases +
+    '<section class="detail-card wide"><h3>Casos y fuentes registradas</h3><div class="linked-cases">' + cases + related +
     '</div><div class="tag-row">' + finding.tools.map(tool => '<span class="tag">' + escape(tool) + '</span>').join('') +
     '</div><p class="evidence-ref">' + escape(finding.evidenceRefs) + '</p></section></div>';
 }
@@ -126,6 +135,7 @@ async function start() {
       active = button.dataset.id;
       for (const item of byId('finding-list').querySelectorAll('button')) item.setAttribute('aria-pressed', String(item === button));
       renderDetail();
+      byId('detail').scrollIntoView({ block: 'start' });
     });
   } catch {
     byId('source-note').textContent = 'No se pudo leer el registro de hallazgos. Actualiza la página para volver a cargarlo.';

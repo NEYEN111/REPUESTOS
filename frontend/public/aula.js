@@ -32,13 +32,13 @@ function compare() {
   el('audit-action').hidden = !current || !eventId;
   if (eventId) {
     el('audit-event').href = '/gestion/auditoria?evento=' + eventId;
-    message('audit-event', 'Ver rechazo #' + eventId + ' en Auditoría');
+    message('audit-event', 'Ver rechazo #' + eventId + ' en la bitácora');
   }
   el('audit-alert').href = alertId ? '/gestion/auditoria?evento=' + alertId : '/gestion/auditoria?resultado=alerta';
-  message('audit-alert', alertId ? 'Ver alerta #' + alertId + ' en Auditoría' : 'Ver alertas en Auditoría');
+  message('audit-alert', alertId ? 'Ver alerta #' + alertId + ' en la bitácora' : 'Ver alertas en la bitácora');
   if (!t || !current) return message('comparison','');
   const summary = 'Referencia D2: '+t.stock+' unidades y '+t.count+' movimientos.';
-  if (t.code == null) return message('comparison',summary+' Ahora ingresa como cliente e intenta un ajuste.');
+  if (t.code == null) return message('comparison',summary+' Referencia guardada para el control de permisos.');
   const equal = current.stock === t.stock && current.count === t.count && current.last === t.last && current.reserved === t.reserved;
   message('comparison',summary+' Verificación posterior: '+current.stock+' unidades y '+current.count+' movimientos. HTTP '+t.code+'. '+(t.code===403 && equal ? 'Rechazo confirmado. Stock, reservas y kardex conservados.' : 'El resultado difiere de lo esperado. Revisa el historial.'));
 }
@@ -72,7 +72,7 @@ async function session() {
   if (!user) return;
   message('heading',admin ? 'D1 · Ajustar existencias' : 'D2 · Comprobar permisos de cliente');
   message('send',admin ? 'Registrar movimiento' : 'Intentar ajuste como cliente');
-  message('instruction',admin ? 'Elige las cantidades. Registra un ingreso y luego una merma. Guarda la referencia antes de cambiar de cuenta.' : 'Intenta ajustar el producto. Para mostrar la alerta, repite hasta tres veces dentro de diez minutos y vuelve como administrador.');
+  message('instruction',admin ? 'Los ingresos aumentan el saldo y las mermas lo reducen. La referencia conserva el saldo y el último movimiento para la comparación.' : 'El rol cliente carece de permiso para modificar existencias. La bitácora registra los rechazos y agrupa tres en diez minutos en una alerta.');
   if (admin) { await refresh(); el('evidence').hidden = false; }
 }
 async function run(fn) {
@@ -105,13 +105,13 @@ el('adjust').onsubmit = e => { e.preventDefault(); run(async()=>{
   const t=trial();
   if (t) saveTrial({...t,code,eventId,alertId:alertId || t.alertId});
 }); };
-el('kind').onchange=()=>{el('reason').value=el('kind').value==='merma'?'Merma para exposición':'Ingreso para exposición';};
+el('kind').onchange=()=>{el('reason').value=el('kind').value==='merma'?'Merma de inventario':'Ingreso de existencias';};
 el('refresh').onclick=()=>run(refresh);
 el('baseline').onclick=()=>run(async()=>{await refresh();saveTrial({...current,code:null});compare();});
 el('restore').onclick=()=>run(async()=>{
   await refresh();
   if (current.stock!==10) {
-    await read('admin/operations/inventory/'+pid+'/count',{counted:10,expected_stock:current.stock,expected_reserved:current.reserved,reason:'Preparación de nueva exposición'});
+    await read('admin/operations/inventory/'+pid+'/count',{counted:10,expected_stock:current.stock,expected_reserved:current.reserved,reason:'Regularización del saldo inicial'});
   }
   sessionStorage.removeItem(stateKey);
   await refresh();

@@ -129,7 +129,7 @@
     {
       "id": "H01",
       "severity": "Alta",
-      "title": "Titularidad y reintentos de pedido",
+      "title": "Verificación insuficiente del titular del pedido",
       "cause": "La ruta de reintentos recuperaba el pedido solo por su clave y la comprobación de titularidad aceptaba el token sin distinguir pedidos de cuenta e invitados.",
       "mitigation": "El servicio exige coincidencia de cuenta o contexto de invitado para devolver un pedido anterior. Los pedidos asociados a cuentas exigen su titular o un rol autorizado.",
       "evidenceRefs": "funcionales.json · propiedad, voucher, reintento, reintento-invitado",
@@ -226,7 +226,7 @@
     {
       "id": "H02",
       "severity": "Media",
-      "title": "Origen de las escrituras y cookie",
+      "title": "Control de origen demasiado permisivo",
       "cause": "La lógica de origen admitía orígenes adicionales y consultaba cabeceras de proxy en un servidor que solo necesita loopback.",
       "mitigation": "La copia contrasta el origen de la solicitud con el de la aplicación y rechaza las escrituras que el navegador marca como cross-site. La cookie usa el esquema de la solicitud.",
       "evidenceRefs": "funcionales.json · guardia-externa, atributos-cookie-https-en-memoria",
@@ -313,7 +313,7 @@
     {
       "id": "H03",
       "severity": "Baja",
-      "title": "Exposición de recursos del aula",
+      "title": "Publicación innecesaria de recursos internos",
       "cause": "FastAPI habilitaba su documentación por defecto. La ruta web podía servir cualquier archivo existente dentro del directorio compilado. No se observó una descarga de datos privados.",
       "mitigation": "Se desactivaron los diagnósticos públicos y se delimitaron los recursos entregados por el frontend. Se inventariaron ambos directorios públicos.",
       "evidenceRefs": "funcionales.json · diagnosticos / archivos-publicos.json",
@@ -413,7 +413,7 @@
     {
       "id": "H04",
       "severity": "Media",
-      "title": "Protecciones del navegador",
+      "title": "Falta de protección contra la inserción en marcos",
       "cause": "La respuesta HTML inicial carecía de CSP y X-Frame-Options. La primera política añadió restricciones de marcos y ZAP señaló directivas pendientes.",
       "mitigation": "La política final restringe scripts y conexiones al origen propio, bloquea marcos y objetos e impide bases externas. Permite atributos de estilo en línea que utiliza la interfaz.",
       "evidenceRefs": "01-antes.json / zap-intermedio.json / zap-pasivo.json",
@@ -502,7 +502,7 @@
     {
       "id": "H05",
       "severity": "Media",
-      "title": "Versiones con avisos publicados",
+      "title": "Dependencias con avisos de seguridad",
       "cause": "PyPI señalaba avisos para certifi, Pillow y python-multipart. npm notificaba una incidencia moderada en Vite, herramienta de compilación.",
       "mitigation": "Se actualizaron esos paquetes y se recompiló el frontend. Se guardaron los inventarios anterior y posterior y las versiones exactas de Python.",
       "evidenceRefs": "dependencias-python*.json / dependencias-npm*.json / compilacion.json",
@@ -719,7 +719,7 @@
     {
       "id": "H06",
       "severity": "Media",
-      "title": "Alta de cuentas y almacenamiento de contraseñas",
+      "title": "Requisitos débiles de contraseña y de almacenamiento",
       "cause": "El registro aceptaba desde ocho caracteres. El hash anterior utilizaba PBKDF2-SHA256 con 240 000 iteraciones.",
       "mitigation": "El registro exige 15 caracteres como mínimo. El hash incluye algoritmo y factor de 600 000 iteraciones. Un ingreso válido actualiza el hash anterior.",
       "evidenceRefs": "funcionales.json · registro, hash, migracion-hash",
@@ -806,7 +806,7 @@
     {
       "id": "H07",
       "severity": "Baja",
-      "title": "Validación y detalle de ajustes",
+      "title": "Validación incompleta de ajustes de stock",
       "cause": "Las reglas de stock y la transacción ya existían. El identificador y el tipo del motivo no tenían una validación explícita al entrar al servicio, y se registraba la estructura completa del ajuste.",
       "mitigation": "Se validaron el identificador y el motivo y se seleccionaron los campos del detalle. Se comprobó que un fallo posterior revierte el movimiento junto con el saldo.",
       "evidenceRefs": "funcionales.json · ajuste-no-valido, ajuste-atomico / capturas del kardex",
@@ -897,7 +897,7 @@
           "width": 1148,
           "height": 374,
           "alt": "Kardex de práctica con el ingreso de 3 unidades y la merma de 2 unidades.",
-          "caption": "Captura archivada de la demo D1. Muestra los movimientos autorizados. La reversión se comprobó en una prueba funcional separada."
+          "caption": "Captura del control D1. Muestra los movimientos autorizados. La reversión se comprobó en una prueba funcional separada."
         },
         "captureNote": "Disponible: captura de los movimientos autorizados en el kardex. La interrupción y su reversión se conservan como prueba funcional."
       }
@@ -905,7 +905,7 @@
     {
       "id": "H08",
       "severity": "Alta",
-      "title": "Decisiones y estados de pago",
+      "title": "Confirmación ambigua del estado de pago",
       "cause": "La decisión de pago se convertía a booleano automáticamente. La ruta genérica delegaba más transiciones de las necesarias.",
       "mitigation": "La verificación exige una decisión booleana explícita. La ruta de estados separa pago, entrega y cancelación o vencimiento.",
       "evidenceRefs": "funcionales.json · decision-de-pago, estado-pedido, subida, pago",
@@ -995,7 +995,7 @@
     {
       "id": "H09",
       "severity": "Media",
-      "title": "Procesamiento de comprobantes",
+      "title": "Validación tardía de imágenes de pago",
       "cause": "La carga decodificaba la imagen antes de aplicar el límite de dimensiones. La lista de formatos admitidos no se comprobaba explícitamente.",
       "mitigation": "Se revisan formato y dimensiones antes de cargar los píxeles. El servidor guarda una copia WebP de las imágenes admitidas.",
       "evidenceRefs": "funcionales.json · archivo-no-imagen, subida, voucher",
@@ -1075,7 +1075,7 @@
     {
       "id": "H10",
       "severity": "Media",
-      "title": "Errores de la aplicación y persistencia",
+      "title": "Exposición de detalles internos en errores",
       "cause": "El aula podía seleccionar excepciones de PostgreSQL aun usando SQLite. La importación devolvía directamente el texto de ciertos errores.",
       "mitigation": "Se alinearon las excepciones con la base activa. El error de persistencia devuelve 503, el inesperado devuelve 500 con referencia y el CSV identifica la fila inválida.",
       "evidenceRefs": "funcionales.json · persistencia, error-inesperado, csv",
@@ -1173,7 +1173,7 @@
     {
       "id": "H11",
       "severity": "Media",
-      "title": "Bitácora y alertas de seguridad",
+      "title": "Registro insuficiente de accesos y rechazos",
       "cause": "La bitácora de operaciones existía. Los ingresos habituales y los rechazos administrativos carecían de una entrada específica para revisión en el panel.",
       "mitigation": "Se añadieron eventos de ingreso y permiso denegado y una alerta interna por reiteración. La bitácora omite cuerpos y cookies. La conservación de estos eventos se revisa en cada nueva escritura.",
       "evidenceRefs": "funcionales.json · eventos, bitacora, conservacion, alerta / D2-bitacora-administrativa.png",
@@ -1208,7 +1208,8 @@
       ],
       "tools": [
         "Revisión de código",
-        "Prueba funcional Python"
+        "Prueba funcional Python",
+        "Burp Suite Community"
       ],
       "reproduction": "Realizar D2 con la cuenta cliente y consultar Auditoría de operaciones desde Administración. Revisar en el ensayo la alerta por reiteración y el vencimiento de eventos.",
       "potentialImpact": "Sin eventos de ingreso o rechazo resulta más difícil investigar intentos reiterados y atribuir actividad a una sesión.",

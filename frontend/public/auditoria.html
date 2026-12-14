@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auditoría de seguridad web · RODA</title>
+  <link rel="stylesheet" href="/hallazgos.css">
+  <link rel="stylesheet" href="/assets/auditoria.css">
+  <script defer src="/assets/auditoria.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/auditoria.html"><strong>RODA <i>/</i></strong><span>Aula de auditoría</span></a>
+    <nav aria-label="Aula">
+      <a class="navlink active" aria-current="page" href="/auditoria.html">Auditoría</a>
+      <a class="navlink" href="/evaluacion.html">Casos WSTG</a>
+      <a class="navlink" href="/hallazgos.html">Hallazgos y correcciones</a>
+      <a class="navlink" href="/aula.html">Inventario y permisos</a>
+      <a class="navlink" href="/gestion/auditoria">Bitácora</a>
+    </nav>
+  </header>
+  <main>
+    <header class="page-head">
+      <div><p class="eyebrow">OWASP TOP 10:2025 &nbsp; / &nbsp; WSTG v4.2</p>
+        <h1>Auditoría de seguridad web</h1>
+        <p class="lede">RODA · Entorno auditado: copia local aislada &nbsp; / &nbsp; 24 nov. – 7 dic. 2026</p>
+      </div>
+      <a href="/evaluacion.html" class="primary-link">Matriz de pruebas <span aria-hidden="true">→</span></a>
+    </header>
+    <p id="loading" role="status">Cargando el registro de auditoría…</p>
+    <div id="dashboard" hidden>
+      <section id="overview" aria-label="Resumen del dictamen"></section>
+      <nav class="views" aria-label="Secciones de auditoría">
+        <a href="#hallazgos">Hallazgos</a><a href="#seguimiento">Seguimiento <span id="count"></span></a>
+        <a href="#evidencias">Evidencias</a><a href="#metodo">Alcance y metodología</a><a href="#fuentes">Antecedentes y referencias</a>
+      </nav>
+      <section id="hallazgos" class="view">
+        <div class="filters">
+          <input id="search" type="search" aria-label="Buscar hallazgos" placeholder="Buscar por riesgo, ID, caso o herramienta">
+          <select id="severity" aria-label="Severidad"><option value="">Toda severidad</option><option>Alta</option><option>Media</option><option>Baja</option></select>
+          <select id="state" aria-label="Estado"><option value="">Todos los estados</option><option value="closed">Corregido</option><option value="partial">Verificación parcial</option></select>
+          <span id="total" role="status"></span>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>ID</th><th>Hallazgo y medida aplicada</th><th>OWASP</th><th>Severidad</th><th>Estado local</th><th>Detalle</th></tr></thead>
+          <tbody id="register"></tbody>
+        </table></div>
+        <p class="note">Cierre local por hallazgo según sus controles vinculados. Una verificación parcial indica que falta evidencia para confirmar el cierre completo.</p>
+      </section>
+      <section id="seguimiento" class="view" hidden>
+        <h2>Verificaciones pendientes</h2>
+        <p>Las correcciones están documentadas. Los siguientes controles requieren evidencia adicional para cerrar la revisión.</p>
+        <div id="tasks"></div>
+      </section>
+      <section id="evidencias" class="view" hidden>
+        <div class="filters"><h2>Registro de evidencias</h2><select id="type" aria-label="Tipo de evidencia"><option value="">Todos los tipos</option><option>Tráfico HTTP</option><option>Registro operativo</option><option>Ficha documental</option></select></div>
+        <div id="gallery"></div>
+      </section>
+      <section id="metodo" class="view prose" hidden>
+        <h2>Alcance y autorización</h2>
+        <p>La auditoría cubrió accesos, sesiones, inventario, comprobantes, pedidos, registro de eventos, archivos, dependencias y errores en una copia de RODA con SQLite, cuentas ficticias y el producto AUD-FIL-01. La autorización prevista se limita al entorno académico. El ejemplar disponible del acta está pendiente de firma.</p>
+        <p>La revisión inicial del 24 de noviembre se realizó en <code>http://127.0.0.1:8000</code> y con un cliente en memoria. Las comprobaciones del 6 y 7 de diciembre incluyeron <code>http://127.0.0.1:18781</code>. La tienda principal, los clientes y la infraestructura de terceros quedaron fuera del alcance. El <a href="/aula.html">aula publicada en Render</a> permite consultar los controles de inventario.</p>
+        <h2>Metodología y clasificación</h2>
+        <p>OWASP Top 10:2025 organiza los riesgos en diez categorías. La matriz documenta cinco escenarios por categoría. Cada registro identifica el objetivo, la técnica WSTG v4.2 o el control complementario, la herramienta y el resultado. Las pruebas se contrastaron con el código y los registros funcionales de la copia.</p>
+        <p>La severidad refleja el impacto potencial y las condiciones necesarias para que ocurra. El cierre local exige que los casos aplicables asociados al hallazgo sean conformes. Las fichas detallan el fundamento, la comprobación y la evidencia anterior y posterior.</p>
+        <h2>Herramientas y resultados</h2>
+        <ul><li><a href="/evaluacion.html?case=A02-05">ZAP · A02-05</a> — comparación pasiva de las cabeceras que restringen la inserción en marcos.</li>
+        <li><a href="/evaluacion.html?case=A01-01">Burp Suite · A01-01</a> — registro del rechazo HTTP 403 al cliente. La comprobación funcional contrastó el saldo, las reservas y el kardex.</li>
+        <li><a href="/hallazgos.html?hallazgo=H08">Python y revisión de código · H08</a> — validación de la decisión de pago y sus cambios de estado.</li></ul>
+        <h2>Conclusiones</h2>
+        <p>Los dos hallazgos de severidad alta afectaban la titularidad de los pedidos y el proceso de pago. En la revisión posterior, el titular obtuvo acceso a su pedido y la otra cuenta recibió un rechazo. Una decisión de pago incompleta también se rechazó. La bitácora vinculó alertas y eventos, y la verificación del inventario confirmó que el intento denegado conservó el saldo.</p>
+        <p>El dictamen se limita a los casos registrados. Quedan pendientes la verificación de la cookie sobre TLS y la aprobación independiente del flujo de compilación. <a href="#seguimiento">Consultar criterios de cierre</a></p>
+      </section>
+      <section id="fuentes" class="view prose" hidden>
+        <h2>Antecedentes nacionales</h2>
+        <p>Canchari Gutiérrez (2014) estudió riesgos del desarrollo web en Ayacucho. Su enfoque respalda documentar el objetivo de cada prueba. Canahuire Chambi (2020) abordó privilegios y registro de resultados, vinculados en RODA con la trazabilidad de las decisiones. Chang del Carpio (2023) relacionó las técnicas OWASP con controles del código.</p>
+        <h2>Antecedentes internacionales</h2>
+        <p>Doupé et al. (2010) documentaron límites de los escáneres web. En RODA se contrastaron las respuestas con el estado de los datos. Chavarría Fernández (2026) estudió pruebas dinámicas con ZAP, herramienta empleada en la revisión pasiva de cabeceras.</p>
+        <h2>Referencias</h2>
+        <div id="references">
+          <p>Canahuire Chambi, S. G. (2020). <i>Análisis y solución de vulnerabilidad de seguridad en aplicaciones web y métodos de protección anti robot y HTTP request</i> [Tesis de maestría, Universidad Nacional del Altiplano]. Repositorio Institucional UNAP. <a href="https://repositorio.unap.edu.pe/handle/20.500.14082/16118">https://repositorio.unap.edu.pe/handle/20.500.14082/16118</a></p>
+          <p>Canchari Gutiérrez, R. (2014). <i>Riesgos de seguridad en el desarrollo de aplicaciones web, Ayacucho, 2014</i> [Tesis de grado, Universidad Nacional de San Cristóbal de Huamanga]. Repositorio Institucional UNSCH. <a href="https://repositorio.unsch.edu.pe/handle/UNSCH/4562">https://repositorio.unsch.edu.pe/handle/UNSCH/4562</a></p>
+          <p>Chang del Carpio, D. A. (2023). <i>Metodología de técnicas OWASP para aplicaciones web Java</i> [Tesis de grado, Universidad César Vallejo]. Repositorio Institucional UCV. <a href="https://hdl.handle.net/20.500.12692/135956">https://hdl.handle.net/20.500.12692/135956</a></p>
+          <p>Chavarría Fernández, R. (2026). Integración de pruebas DAST en el desarrollo seguro de aplicaciones web. <i>Cuadernos Técnicos Universitarios de la DGTIC, 4</i>(1). <a href="https://doi.org/10.22201/dgtic.30618096e.2026.4.1.156">https://doi.org/10.22201/dgtic.30618096e.2026.4.1.156</a></p>
+          <p>Doupé, A., Cova, M., &amp; Vigna, G. (2010). Why Johnny can’t pentest: An analysis of black-box web vulnerability scanners. En C. Kreibich &amp; M. Jahnke (Eds.), <i>Detection of intrusions and malware, and vulnerability assessment</i> (pp. 111–131). Springer. <a href="https://doi.org/10.1007/978-3-642-14215-4_7">https://doi.org/10.1007/978-3-642-14215-4_7</a></p>
+          <p>OWASP Foundation. (2020). <i>OWASP web security testing guide</i> (v4.2). <a href="https://wstg.owasp.org/v4.2/">https://wstg.owasp.org/v4.2/</a></p>
+          <p>OWASP Foundation. (2025). <i>OWASP Top 10:2025</i>. <a href="https://top10.owasp.org/2025/">https://top10.owasp.org/2025/</a></p>
+          <p>PortSwigger. (s. f.). <i>HTTP history</i>. <a href="https://portswigger.net/burp/documentation/desktop/tools/proxy/http-history">https://portswigger.net/burp/documentation/desktop/tools/proxy/http-history</a></p>
+          <p>Scarfone, K., Souppaya, M., Cody, A., &amp; Orebaugh, A. (2008). <i>Technical guide to information security testing and assessment</i> (NIST SP 800-115). National Institute of Standards and Technology. <a href="https://doi.org/10.6028/NIST.SP.800-115">https://doi.org/10.6028/NIST.SP.800-115</a></p>
+          <p>ZAP. (s. f.). <i>Passive Scanner Add-on</i>. <a href="https://www.zaproxy.org/docs/desktop/addons/passive-scanner/">https://www.zaproxy.org/docs/desktop/addons/passive-scanner/</a></p>
+        </div>
+      </section>
+    </div>
+    <noscript>La consulta de los registros requiere JavaScript.</noscript>
+  </main>
+  <dialog id="preview" aria-labelledby="caption">
+    <form method="dialog"><button> Cerrar × </button></form>
+    <img id="image" alt=""><p id="caption"></p>
+    <a id="source">Ficha del hallazgo</a>
+  </dialog>
+</body>
+</html>
