@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es-PE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sustentación de auditoría · RODA</title>
+  <link rel="stylesheet" href="/hallazgos.css">
+  <link rel="stylesheet" href="/assets/sustentacion.css">
+  <script src="/assets/sustentacion.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/aula.html"><strong>RODA <i>/</i></strong><span>Aula de auditoría</span></a>
+    <nav aria-label="Aula"><a class="navlink active" href="/sustentacion.html" aria-current="page">Sustentación</a><a class="navlink" href="/hallazgos.html">Hallazgos</a><a class="navlink" href="/evaluacion.html">Casos WSTG</a><a class="navlink" href="/aula.html">Demos de inventario</a></nav>
+  </header>
+  <main>
+    <header class="page-head"><div><p class="eyebrow">AUDITORÍA DE SEGURIDAD WEB</p><h1>¿Qué corregimos en RODA?</h1><p class="lede">Elige un hallazgo para explicar el riesgo, mostrar la corrección y contrastarla con su evidencia.</p></div></header>
+    <p id="status" role="status">Cargando evidencias del aula…</p>
+    <div id="presentation" hidden>
+      <nav class="picker" aria-label="Seleccionar hallazgo"><label for="finding">Hallazgo para exponer</label><select id="finding"></select><a id="full" class="outline-link" href="/hallazgos.html">Abrir ficha técnica</a></nav>
+      <article aria-labelledby="finding-title">
+        <div class="brief">
+          <div class="brief-heading"><p id="code" class="eyebrow"></p><h2 id="finding-title"></h2></div>
+          <div class="answer"><h3>¿Cómo lo explico?</h3><p id="explain"></p></div>
+        </div>
+        <div class="audit-grid"><section><h3>Antes de corregir</h3><p id="before"></p><small id="origin"></small></section><section><h3>Qué cambiamos</h3><p id="fix"></p></section><section><h3>Impacto y severidad</h3><p id="risk"></p></section></div>
+        <section class="proof"><div><p class="eyebrow">EVIDENCIA DEL HALLAZGO</p><h2>¿Cómo lo comprobamos?</h2><p id="assessment"></p><dl id="measured"></dl><p id="scope"></p><div id="cases" class="linked-cases"></div></div><div id="figures"></div></section>
+      </article>
+      <section class="coverage"><h2>Si preguntan por la rúbrica</h2><details open><summary>¿Cuántos hallazgos y pruebas documentamos?</summary><p id="counts"></p><a href="/evaluacion.html">Consultar la matriz WSTG por categoría</a></details>
+        <details><summary>¿Qué aportaron ZAP y Burp Suite?</summary><p>ZAP permitió leer en la respuesta HTML las dos cabeceras contra la inserción en marcos. Burp registró la respuesta 403 al intento del cliente de ajustar existencias. La comparación del kardex proviene de una comprobación adicional.</p><a href="#H04">Ver H04 con ZAP</a> · <a href="#H11">Ver H11 con Burp y bitácora</a> · <a href="/evaluacion.html?case=A01-01">Ver comparación de stock en D2</a></details>
+        <details><summary>¿Qué quedó pendiente y dónde se hicieron las pruebas?</summary><p>Las comprobaciones corresponden a la copia de práctica. El aula publicada permite consultar esas evidencias y repetir las demos D1 y D2. La captura histórica de Render en H11 identifica por separado su fecha y sus eventos.</p><ul id="pending"></ul></details>
+      </section>
+    </div>
+    <noscript>Activa JavaScript para consultar las fichas de sustentación.</noscript>
+  </main>
+</body>
+</html>

@@ -107,6 +107,12 @@
       "description": "Inspección de rutas, servicios, configuración y archivos de dependencias; por sí sola no prueba explotación."
     },
     {
+      "name": "Burp Suite Community",
+      "caseCount": 1,
+      "cases": ["A01-01"],
+      "description": "El historial HTTP registró el rechazo 403 del ajuste solicitado con la cuenta cliente del aula."
+    },
+    {
       "name": "OWASP ZAP",
       "caseCount": 5,
       "cases": [
@@ -1269,9 +1275,16 @@
             "height": 447,
             "alt": "Alerta de auditoría de la copia local con tres rechazos HTTP 403 vinculados.",
             "caption": "Captura archivada de la alerta del aula. En este ensayo la alerta fue el evento #6, asociado a los rechazos #3, #4 y #5."
+          },
+          {
+            "url": "/assets/roda-render-alerta-984.webp",
+            "width": 1009,
+            "height": 581,
+            "alt": "Alerta histórica 984 en Render con tres inicios de sesión rechazados.",
+            "caption": "Render · 24 de noviembre de 2026. La alerta #984 agrupó tres rechazos de inicio de sesión (HTTP 400): #980, #981 y #983. Es un registro histórico de la tienda."
           }
         ],
-        "captureNote": "Disponibles: captura de Burp del rechazo y captura de la alerta con sus tres eventos. Corresponden a ensayos locales separados."
+        "captureNote": "El rechazo de Burp y la alerta local provienen de ensayos separados. La tercera captura corresponde a rechazos de inicio de sesión registrados en Render."
       }
     }
   ]
