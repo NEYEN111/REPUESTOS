@@ -109,13 +109,16 @@
     {
       "name": "Burp Suite Community",
       "caseCount": 1,
-      "cases": ["A01-01"],
+      "cases": [
+        "A01-01"
+      ],
       "description": "El historial HTTP registró el rechazo 403 del ajuste solicitado con la cuenta cliente del aula."
     },
     {
       "name": "OWASP ZAP",
-      "caseCount": 5,
+      "caseCount": 6,
       "cases": [
+        "A01-01",
         "A02-01",
         "A02-04",
         "A02-05",
@@ -134,26 +137,27 @@
       "mitigation": "El servicio exige coincidencia de cuenta o contexto de invitado para devolver un pedido anterior. Los pedidos asociados a cuentas exigen su titular o un rol autorizado.",
       "evidenceRefs": "funcionales.json · propiedad, voucher, reintento, reintento-invitado",
       "categories": [
-        "A01"
+        "A01",
+        "A10"
       ],
       "cases": [
         {
           "id": "A01-02",
-          "category": "A01",
+          "wstg": "ATHZ-04",
           "status": "Conforme",
-          "wstg": "ATHZ-04"
+          "category": "A01"
         },
         {
           "id": "A01-03",
-          "category": "A01",
+          "wstg": "ATHZ-04",
           "status": "Conforme",
-          "wstg": "ATHZ-04"
+          "category": "A01"
         },
         {
           "id": "A10-05",
-          "category": "A10",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A10"
         }
       ],
       "tools": [
@@ -220,7 +224,27 @@
           "height": 1250,
           "caption": "Ficha documental del control de titularidad, comprobante y reintento; registro funcional archivado. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H01"
+        "recordUrl": "/evidencia.html?hallazgo=H01",
+        "comparison": {
+          "before": {
+            "location": "backend/services/orders.py · L66",
+            "text": "if prior: return prior"
+          },
+          "after": {
+            "location": "orders.py · L67–72",
+            "text": "if prior:\n    same_account = user_id is not None and prior['user_id'] == user_id\n    same_guest = user_id is None and prior['user_id'] is None and binding and secrets.compare_digest(prior['retry_context'], binding)\n    if not (same_account or same_guest):\n        raise ValueError('La referencia de compra ya está en uso.')\n    return {k:prior[k] for k in ('id','code','token')}"
+          }
+        },
+        "protocol": {
+          "sample": "Pedido de práctica, titular y segunda cuenta",
+          "steps": [
+            "Consultar el pedido con su titular.",
+            "Contrastar la lista y el acceso de la segunda cuenta.",
+            "Revisar el comprobante y el reintento del titular."
+          ],
+          "expected": "Solo el titular obtiene el pedido y su comprobante. El reintento conserva la referencia."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -231,20 +255,21 @@
       "mitigation": "La copia contrasta el origen de la solicitud con el de la aplicación y rechaza las escrituras que el navegador marca como cross-site. La cookie usa el esquema de la solicitud.",
       "evidenceRefs": "funcionales.json · guardia-externa, atributos-cookie-https-en-memoria",
       "categories": [
-        "A01"
+        "A01",
+        "A04"
       ],
       "cases": [
         {
           "id": "A01-05",
-          "category": "A01",
+          "wstg": "SESS-05",
           "status": "Conforme",
-          "wstg": "SESS-05"
+          "category": "A01"
         },
         {
           "id": "A04-04",
-          "category": "A04",
+          "wstg": "SESS-02",
           "status": "Parcial",
-          "wstg": "SESS-02"
+          "category": "A04"
         }
       ],
       "tools": [
@@ -307,7 +332,27 @@
           "height": 1250,
           "caption": "Ficha documental del rechazo por origen y los atributos de cookie comprobados en memoria. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H02"
+        "recordUrl": "/evidencia.html?hallazgo=H02",
+        "comparison": {
+          "before": {
+            "location": "backend/app.py · L72–73",
+            "text": "if origin.rstrip('/') not in allowed and not same_origin:\n    return JSONResponse({'detail':'Origen no autorizado.'},status_code=403)"
+          },
+          "after": {
+            "location": "app.py · L100–103",
+            "text": "unsafe = request.method not in {'GET','HEAD','OPTIONS'}\ncross_site = request.headers.get('sec-fetch-site') == 'cross-site'\nif unsafe and (cross_site or (origin and origin != str(request.base_url).rstrip('/'))):\n    response = JSONResponse({'detail':'Origen no autorizado.'},status_code=403)"
+          }
+        },
+        "protocol": {
+          "sample": "Ajuste autorizado de 3 unidades y control de origen del aula",
+          "steps": [
+            "Contrastar el registro del ajuste autorizado con el control de origen externo.",
+            "Revisar el saldo tras la operación autorizada.",
+            "Revisar los atributos de sesión del cliente en memoria."
+          ],
+          "expected": "El ajuste local se acepta y la escritura externa se rechaza. La cookie debe conservar sus atributos sobre HTTPS real."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -323,21 +368,21 @@
       "cases": [
         {
           "id": "A02-01",
-          "category": "A02",
+          "wstg": "CONF-02",
           "status": "Conforme",
-          "wstg": "CONF-02"
+          "category": "A02"
         },
         {
           "id": "A02-02",
-          "category": "A02",
+          "wstg": "CONF-03",
           "status": "Conforme",
-          "wstg": "CONF-03"
+          "category": "A02"
         },
         {
           "id": "A02-03",
-          "category": "A02",
+          "wstg": "CONF-04",
           "status": "Conforme",
-          "wstg": "CONF-04"
+          "category": "A02"
         }
       ],
       "tools": [
@@ -407,7 +452,27 @@
           "height": 1250,
           "caption": "Ficha de rutas del aula: comprobación HTTP local de documentación y pantalla de práctica. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H03"
+        "recordUrl": "/evidencia.html?hallazgo=H03",
+        "comparison": {
+          "before": {
+            "location": "backend/app.py · L52",
+            "text": "app=FastAPI(title='Tienda de repuestos · API',lifespan=lifespan)"
+          },
+          "after": {
+            "location": "app.py · L82",
+            "text": "app=FastAPI(title='Tienda de repuestos · API', lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)"
+          }
+        },
+        "protocol": {
+          "sample": "Documento del aula y tres rutas de documentación",
+          "steps": [
+            "Consultar el inventario de archivos públicos.",
+            "Comparar la respuesta de la página del aula con las rutas de documentación.",
+            "Verificar el límite de archivos publicados."
+          ],
+          "expected": "La página pública responde 200 y las tres rutas de documentación responden 404."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -423,16 +488,16 @@
       "cases": [
         {
           "id": "A02-05",
-          "category": "A02",
+          "wstg": "CLNT-09",
           "status": "Conforme",
-          "wstg": "CLNT-09"
+          "category": "A02"
         }
       ],
       "tools": [
         "Revisión de código",
         "OWASP ZAP"
       ],
-      "reproduction": "Comparar cabeceras capturadas en el documento HTML antes y después. Revisar los tres intercambios pasivos de ZAP y abrir el inventario en Chrome.",
+      "reproduction": "Comparar las cabeceras archivadas de la página pública del aula en cada versión.",
       "potentialImpact": "Una pantalla de gestión integrable en sitios ajenos puede presentar acciones fuera del contexto que espera el usuario. La política de contenido también deja explícitos los orígenes autorizados.",
       "validation": "La respuesta previa carecía de ambas cabeceras. La posterior incluyó una política que bloquea marcos y X-Frame-Options DENY. El informe solo atribuye a ZAP la muestra observada.",
       "evidenceNote": "No se descarta como falso positivo: el registro compara el código previo con la prueba indicada. El impacto descrito es potencial; no se informa explotación ni pérdida de datos confirmada.",
@@ -496,7 +561,73 @@
           "width": 1536,
           "height": 625
         },
-        "captureNote": "Disponible: captura de la respuesta actual en ZAP. La respuesta anterior se conserva como registro de cabeceras."
+        "captureNote": "Disponible: captura de la respuesta actual en ZAP. La respuesta anterior se conserva como registro de cabeceras.",
+        "comparison": {
+          "before": {
+            "location": "backend/app.py · L75",
+            "text": "response.headers['X-Content-Type-Options']='nosniff';response.headers['Referrer-Policy']='same-origin'"
+          },
+          "after": {
+            "location": "app.py · L116–120",
+            "text": "response.headers['X-Frame-Options'] = 'DENY'\nresponse.headers['Content-Security-Policy'] = (\n    \"frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; \"\n    \"style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; \"\n    \"connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'\")"
+          }
+        },
+        "protocol": {
+          "sample": "Documento HTML público del aula, sin sesión",
+          "steps": [
+            "Consultar la respuesta histórica del 24 de noviembre.",
+            "Comparar la misma página con la respuesta registrada por ZAP.",
+            "Contrastar ambas directivas de protección contra marcos."
+          ],
+          "expected": "La página carga y el navegador recibe las directivas DENY y frame-ancestors con valor none."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H04",
+        "sourceType": "capture",
+        "previousSample": {
+          "source": "zap-pasivo.json",
+          "version": "2.17.0",
+          "responses": [
+            {
+              "ruta": "/aula.html",
+              "estado": 200,
+              "cabeceras": {
+                "Content-Security-Policy": "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+                "X-Frame-Options": "DENY",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff"
+              }
+            },
+            {
+              "ruta": "/api/health",
+              "estado": 200,
+              "cabeceras": {
+                "Content-Security-Policy": "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+                "X-Frame-Options": "DENY",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff"
+              }
+            },
+            {
+              "ruta": "/gestion/inventario",
+              "estado": 200,
+              "cabeceras": {
+                "Content-Security-Policy": "frame-ancestors 'none'; default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'",
+                "X-Frame-Options": "DENY",
+                "Cache-Control": "no-store",
+                "X-Content-Type-Options": "nosniff"
+              }
+            }
+          ],
+          "sha256": "f07199df24d424d6aa967a064bbe8f6c6c2032f5754b8b5c82636221eebb0d55",
+          "observations": [
+            {
+              "id": "10109",
+              "titulo": "Modern Web Application",
+              "riesgo": "Informational",
+              "ruta": "/gestion/inventario"
+            }
+          ]
+        }
       }
     },
     {
@@ -512,21 +643,21 @@
       "cases": [
         {
           "id": "A03-01",
-          "category": "A03",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A03"
         },
         {
           "id": "A03-03",
-          "category": "A03",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A03"
         },
         {
           "id": "A03-04",
-          "category": "A03",
+          "wstg": "Complementaria",
           "status": "Parcial",
-          "wstg": "Complementaria"
+          "category": "A03"
         }
       ],
       "tools": [
@@ -713,7 +844,27 @@
           "height": 1250,
           "caption": "Ficha de versiones antes y después y comprobaciones del entorno local actualizado. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H05"
+        "recordUrl": "/evidencia.html?hallazgo=H05",
+        "comparison": {
+          "before": {
+            "location": "requirements.txt · L3–4",
+            "text": "python-multipart==0.0.22\nPillow>=11,<13"
+          },
+          "after": {
+            "location": "requirements.txt · L3–5",
+            "text": "python-multipart==0.0.34\nPillow==13.0.0\ncertifi==2026.11.20"
+          }
+        },
+        "protocol": {
+          "sample": "Inventarios de Python y npm de la copia aislada",
+          "steps": [
+            "Comparar versiones instaladas y avisos registrados.",
+            "Revisar la compilación y la compatibilidad de los paquetes.",
+            "Contrastar el resultado con la aprobación del flujo remoto."
+          ],
+          "expected": "Las versiones corregidas funcionan sin avisos en la consulta registrada. La aprobación remota debe quedar acreditada por separado."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -730,15 +881,15 @@
       "cases": [
         {
           "id": "A04-05",
-          "category": "A04",
+          "wstg": "CRYP-04",
           "status": "Conforme",
-          "wstg": "CRYP-04"
+          "category": "A04"
         },
         {
           "id": "A07-02",
-          "category": "A07",
+          "wstg": "ATHN-07",
           "status": "Conforme",
-          "wstg": "ATHN-07"
+          "category": "A07"
         }
       ],
       "tools": [
@@ -800,7 +951,27 @@
           "height": 1250,
           "caption": "Ficha documental de longitud, hash y migración de una cuenta de práctica; sin secretos. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H06"
+        "recordUrl": "/evidencia.html?hallazgo=H06",
+        "comparison": {
+          "before": {
+            "location": "backend/services/customers.py · L8",
+            "text": "return salt+':'+hashlib.pbkdf2_hmac('sha256',password.encode(),salt.encode(),240000).hex()"
+          },
+          "after": {
+            "location": "customers.py · L6",
+            "text": "HASH_ROUNDS = 600_000"
+          }
+        },
+        "protocol": {
+          "sample": "Registro con 14 caracteres, registro válido y cuenta anterior",
+          "steps": [
+            "Contrastar las respuestas del alta corta y el alta válida.",
+            "Verificar el coste y las sales del nuevo formato.",
+            "Comprobar la migración de la cuenta anterior tras el acceso válido."
+          ],
+          "expected": "Se rechaza el alta corta, se usan sales distintas y se actualiza el formato anterior al ingresar."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -813,32 +984,33 @@
       "categories": [
         "A06",
         "A08",
+        "A09",
         "A10"
       ],
       "cases": [
         {
           "id": "A06-01",
-          "category": "A06",
+          "wstg": "BUSL-01",
           "status": "Conforme",
-          "wstg": "BUSL-01"
+          "category": "A06"
         },
         {
           "id": "A08-02",
-          "category": "A08",
+          "wstg": "BUSL-03",
           "status": "Conforme",
-          "wstg": "BUSL-03"
+          "category": "A08"
         },
         {
           "id": "A09-03",
-          "category": "A09",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A09"
         },
         {
           "id": "A10-03",
-          "category": "A10",
+          "wstg": "ERRH-01",
           "status": "Conforme",
-          "wstg": "ERRH-01"
+          "category": "A10"
         }
       ],
       "tools": [
@@ -899,7 +1071,28 @@
           "alt": "Kardex de práctica con el ingreso de 3 unidades y la merma de 2 unidades.",
           "caption": "Captura del control D1. Muestra los movimientos autorizados. La reversión se comprobó en una prueba funcional separada."
         },
-        "captureNote": "Disponible: captura de los movimientos autorizados en el kardex. La interrupción y su reversión se conservan como prueba funcional."
+        "captureNote": "Disponible: captura de los movimientos autorizados en el kardex. La interrupción y su reversión se conservan como prueba funcional.",
+        "comparison": {
+          "before": {
+            "location": "backend/services/inventory.py · L31",
+            "text": "audit(c,'inventory',d['product_id'],'ajuste',user_id,detail=d)"
+          },
+          "after": {
+            "location": "inventory.py · L22–24 y L32",
+            "text": "def adjust(d,user_id):\n    if type(d.get('product_id')) is not int or d['product_id']<1: raise ValueError('Selecciona un producto válido.')\n    if not isinstance(d.get('reason'), str) or not d['reason'].strip(): raise ValueError('Indica el motivo del movimiento.')\n    …\n        audit(c,'inventory',d['product_id'],'ajuste',user_id,detail={'kind':kind,'quantity':d['quantity'],'reason':d['reason']})"
+          }
+        },
+        "protocol": {
+          "sample": "AUD-FIL-01 · 10 unidades iniciales, ingreso de 3 y merma de 2",
+          "steps": [
+            "Registrar el ingreso y la merma con administración.",
+            "Contrastar los saldos y las filas del kardex.",
+            "Revisar por separado los registros de cantidad cero y reversión transaccional."
+          ],
+          "expected": "El saldo pasa de 10 a 13 y a 11. Los ajustes fallidos conservan el estado previo de cada prueba."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H07",
+        "sourceType": "capture"
       }
     },
     {
@@ -915,15 +1108,15 @@
       "cases": [
         {
           "id": "A06-03",
-          "category": "A06",
+          "wstg": "BUSL-06",
           "status": "Conforme",
-          "wstg": "BUSL-06"
+          "category": "A06"
         },
         {
           "id": "A06-04",
-          "category": "A06",
+          "wstg": "BUSL-06",
           "status": "Conforme",
-          "wstg": "BUSL-06"
+          "category": "A06"
         }
       ],
       "tools": [
@@ -989,7 +1182,27 @@
           "height": 1250,
           "caption": "Ficha documental de decisión, transición, comprobante y confirmación de pago. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H08"
+        "recordUrl": "/evidencia.html?hallazgo=H08",
+        "comparison": {
+          "before": {
+            "location": "backend/app.py · L304",
+            "text": "def verify_payment(oid:int,d:dict,u=Depends(staff)): provider.verify(oid,bool(d.get('accepted')),u['id'],d.get('note',''));return {'ok':True}"
+          },
+          "after": {
+            "location": "app.py · L386–389",
+            "text": "def verify_payment(oid:int,d:dict,u=Depends(staff)):\n    if type(d.get('accepted')) is not bool:\n        raise ValueError('Indica si el pago se acepta o se rechaza.')\n    provider.verify(oid,d['accepted'],u['id'],d.get('note',''))"
+          }
+        },
+        "protocol": {
+          "sample": "Pedido pendiente y comprobante de práctica",
+          "steps": [
+            "Consultar el estado original y la carga del comprobante.",
+            "Revisar los resultados de las decisiones incompletas y transiciones inválidas.",
+            "Contrastar la confirmación autorizada con el estado final."
+          ],
+          "expected": "La carga deja el pago en revisión. Solo una decisión válida y autorizada lo confirma."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -1005,9 +1218,9 @@
       "cases": [
         {
           "id": "A08-03",
-          "category": "A08",
+          "wstg": "BUSL-08",
           "status": "Conforme",
-          "wstg": "BUSL-08"
+          "category": "A08"
         }
       ],
       "tools": [
@@ -1069,7 +1282,27 @@
           "height": 1250,
           "caption": "Ficha documental del rechazo de archivo y procesamiento del comprobante válido. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H09"
+        "recordUrl": "/evidencia.html?hallazgo=H09",
+        "comparison": {
+          "before": {
+            "location": "backend/services/stored_media.py · L16–18",
+            "text": "image.load()\nif image.width * image.height > 25_000_000:\n    raise ValueError('La imagen es demasiado grande.')"
+          },
+          "after": {
+            "location": "stored_media.py · L16–20",
+            "text": "if image.format not in {'JPEG','PNG','WEBP'}:\n    raise ValueError('Adjunta una imagen JPG, PNG o WebP válida.')\nif image.width * image.height > 25_000_000:\n    raise ValueError('La imagen es demasiado grande.')\nimage.load()"
+          }
+        },
+        "protocol": {
+          "sample": "Texto ordinario y comprobante PNG de práctica",
+          "steps": [
+            "Comparar la validación inicial del formato y las dimensiones.",
+            "Cotejar el resultado de ambos archivos en el registro funcional.",
+            "Revisar el formato de la imagen entregada al titular."
+          ],
+          "expected": "El texto se rechaza. El PNG admitido se entrega como WebP y deja pendiente la verificación del pago."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -1080,32 +1313,33 @@
       "mitigation": "Se alinearon las excepciones con la base activa. El error de persistencia devuelve 503, el inesperado devuelve 500 con referencia y el CSV identifica la fila inválida.",
       "evidenceRefs": "funcionales.json · persistencia, error-inesperado, csv",
       "categories": [
+        "A08",
         "A10"
       ],
       "cases": [
         {
           "id": "A08-05",
-          "category": "A08",
+          "wstg": "BUSL-03",
           "status": "Conforme",
-          "wstg": "BUSL-03"
+          "category": "A08"
         },
         {
           "id": "A10-01",
-          "category": "A10",
+          "wstg": "ERRH-01",
           "status": "Conforme",
-          "wstg": "ERRH-01"
+          "category": "A10"
         },
         {
           "id": "A10-02",
-          "category": "A10",
+          "wstg": "ERRH-02",
           "status": "Conforme",
-          "wstg": "ERRH-02"
+          "category": "A10"
         },
         {
           "id": "A10-04",
-          "category": "A10",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A10"
         }
       ],
       "tools": [
@@ -1167,7 +1401,27 @@
           "height": 1250,
           "caption": "Ficha documental de errores controlados e importación de catálogo. No representa una captura de tráfico HTTP en vivo."
         },
-        "recordUrl": "/evidencia.html?hallazgo=H10"
+        "recordUrl": "/evidencia.html?hallazgo=H10",
+        "comparison": {
+          "before": {
+            "location": "backend/db.py · L33–34",
+            "text": "IntegrityError = psycopg.IntegrityError if psycopg else sqlite3.IntegrityError\nDatabaseError = psycopg.Error if psycopg else sqlite3.Error"
+          },
+          "after": {
+            "location": "db.py · L33–34",
+            "text": "IntegrityError = psycopg.IntegrityError if psycopg and DATABASE_URL else sqlite3.IntegrityError\nDatabaseError = psycopg.Error if psycopg and DATABASE_URL else sqlite3.Error"
+          }
+        },
+        "protocol": {
+          "sample": "Errores controlados en memoria y catálogo con fila 3 inválida",
+          "steps": [
+            "Revisar la selección de excepciones para SQLite.",
+            "Contrastar los mensajes de persistencia y error inesperado.",
+            "Comprobar el recuento de filas importadas y rechazadas."
+          ],
+          "expected": "La respuesta pública omite detalles internos, el error inesperado incluye una referencia y la fila inválida se excluye."
+        },
+        "sourceType": "document"
       }
     },
     {
@@ -1183,27 +1437,27 @@
       "cases": [
         {
           "id": "A09-01",
-          "category": "A09",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A09"
         },
         {
           "id": "A09-02",
-          "category": "A09",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A09"
         },
         {
           "id": "A09-04",
-          "category": "A09",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A09"
         },
         {
           "id": "A09-05",
-          "category": "A09",
+          "wstg": "Complementaria",
           "status": "Conforme",
-          "wstg": "Complementaria"
+          "category": "A09"
         }
       ],
       "tools": [
@@ -1283,9 +1537,44 @@
             "height": 581,
             "alt": "Alerta histórica 984 en Render con tres inicios de sesión rechazados.",
             "caption": "Render · 24 de noviembre de 2026. La alerta #984 agrupó tres rechazos de inicio de sesión (HTTP 400): #980, #981 y #983. Es un registro histórico de la tienda."
+          },
+          {
+            "url": "/assets/roda-d2-rechazo.png",
+            "alt": "24 nov. · Cliente autenticado. El ingreso de 4 unidades recibió HTTP 403.",
+            "caption": "24 nov. · Cliente autenticado. El ingreso de 4 unidades recibió HTTP 403.",
+            "width": 1366,
+            "height": 850
+          },
+          {
+            "url": "/assets/roda-d2-saldo.png",
+            "alt": "24 nov. · Comparación administrativa de esa misma prueba. El producto conservó 11 unidades y 12 movimientos. El registro de Burp corresponde a otra ejecución.",
+            "caption": "24 nov. · Comparación administrativa de esa misma prueba. El producto conservó 11 unidades y 12 movimientos. El registro de Burp corresponde a otra ejecución.",
+            "width": 1366,
+            "height": 1453
           }
         ],
-        "captureNote": "El rechazo de Burp y la alerta local provienen de ensayos separados. La tercera captura corresponde a rechazos de inicio de sesión registrados en Render."
+        "captureNote": "El 403 de diciembre, la alerta local, la alerta de Render y el control de noviembre son registros independientes.",
+        "comparison": {
+          "before": {
+            "location": "backend/app.py · L89",
+            "text": "if u['role'] not in ['admin','empleado']: raise HTTPException(403,'No tienes acceso a esta sección.')"
+          },
+          "after": {
+            "location": "app.py · L130–138",
+            "text": "elif response.status_code == 403 and route:\n    action = 'permiso_denegado'\nif action:\n    try:\n        user_id = getattr(request.state, 'user_id', None)\n        event_id, alert_id = await asyncio.to_thread(\n            record, action, route, user_id, status=response.status_code,\n            method=request.method, role=getattr(request.state, 'user_role', None),\n        )"
+          }
+        },
+        "protocol": {
+          "sample": "Cuenta cliente y filtro AUD-FIL-01 · controles D2 independientes",
+          "steps": [
+            "Comparar el rechazo del cliente con el evento registrado.",
+            "Contrastar las existencias, las reservas y los movimientos antes y después.",
+            "Revisar la alerta de reiteración y los tres eventos vinculados en su propio ensayo."
+          ],
+          "expected": "El acceso denegado se registra sin alterar el inventario. La alerta permite identificar los tres eventos asociados."
+        },
+        "recordUrl": "/evidencia.html?hallazgo=H11",
+        "sourceType": "capture"
       }
     }
   ]

@@ -71,62 +71,127 @@ function card(title, description, className = '') {
   return '<section class="detail-card ' + className + '"><h3>' + title + '</h3><p>' + escape(description) + '</p></section>';
 }
 
+const views = {resumen:'Resumen', evidencia:'Evidencia', mitigacion:'Mitigación', casos:'Casos vinculados'};
+const selectedView = () => {
+  const key = new URLSearchParams(location.search).get('vista');
+  return Object.hasOwn(views,key) ? key : 'resumen';
+};
+function excerpt(label, location, text, tone) {
+  return `<section class="excerpt ${tone}"><h4>${escape(label)}</h4><small>${escape(location)}</small><pre><code>${escape(text)}</code></pre></section>`;
+}
+function traffic(f) {
+  if (f.id === 'H11') {
+    const {burp:b,before,after,sameLedger} = data.cases.find(c=>c.id==='A01-01').localRun;
+    const request = b.method+' '+b.path+'\nContent-Type: '+b.request.contentType+'\n\n'+JSON.stringify(b.request.body,null,2);
+    const response = 'HTTP '+b.status+'\nContent-Type: '+b.response.contentType+'\nx-roda-audit-event: '+b.response.auditEvent+'\n\n'+JSON.stringify({detail:b.detail},null,2);
+    const pairs = [['Stock','stock'],['Reserva','reserved'],['Movimientos','movements']];
+    return `<section class="sample"><h3>Burp Suite · A01-01</h3>
+      <p>Solicitud del cliente y respuesta del servidor. Extracto sin identificadores de sesión.</p>
+      <div class="twins">${excerpt('Solicitud','Rol cliente',request,'') }${excerpt('Respuesta','Evento #'+b.eventId,response,'fix')}</div>
+      <div class="balance">${pairs.map(([label,key])=>`<div>${label}<strong>${before[key]} → ${after[key]}</strong></div>`).join('')}</div>
+      <p>${sameLedger?'La huella del kardex coincide antes y después del rechazo.':'Revisar la correspondencia del kardex.'} <a href="/evaluacion.html?case=A01-01">Consultar el caso</a></p>
+      <p>Las capturas operativas y las alertas corresponden a sesiones independientes. Sus saldos y eventos se comparan dentro de cada sesión.</p></section>`;
+  }
+  if (f.id !== 'H04') return '';
+  const previous = f.review.previousSample;
+  const {after} = data.cases.find(c=>c.id==='A02-05').headerRun;
+  return `<section class="sample"><h3>OWASP ZAP · A02-05</h3>
+    <div class="twins">${excerpt('Solicitud','ZAP 2.17.1 · sin sesión',after.items[0].value,'')}
+    ${excerpt('Respuesta','Cabeceras seleccionadas',after.items[1].value+'\nX-Frame-Options: '+after.items[3].value+'\nContent-Security-Policy: '+after.policy,'fix')}</div>
+    <details><summary>Muestra anterior de ZAP ${escape(previous.version)} · ${previous.responses.length} respuestas</summary>
+    <p>Consultas sin sesión. El estado de la página de gestión no acredita acceso a datos privados.</p>
+    ${previous.responses.map(row=>excerpt('GET '+row.ruta,'HTTP '+row.estado,Object.entries(row.cabeceras).map(([k,v])=>k+': '+v).join('\n'),'')).join('')}
+    ${previous.observations.map(x=>`<p>${escape(x.ruta)} · ${escape(x.titulo)} (#${escape(x.id)}) · Observación informativa.</p>`).join('')}
+    <small>${escape(previous.source)} · SHA-256 ${escape(previous.sha256)}</small></details></section>`;
+}
 function renderDetail() {
   const panel = byId('detail');
-  const finding = data.findings.find(item => item.id === active);
-  panel.setAttribute('aria-busy', 'false');
-  if (!finding) {
+  const f = data.findings.find(item => item.id === active);
+  panel.setAttribute('aria-busy','false');
+  if (!f) {
     panel.innerHTML = '<p class="empty">Selecciona un hallazgo para ver el detalle.</p>';
     return;
   }
-  const { review } = finding;
+  const {review:r} = f;
+  const {protocol:p, comparison:diff} = r;
+  const view = selectedView();
   const url = new URL(location.href);
-  url.searchParams.set('hallazgo', finding.id);
-  history.replaceState(null, '', url);
-  const partial = finding.cases.filter(item => item.status === 'Parcial');
-  const followUp = partial.length
-    ? '<a class="follow-up" href="/auditoria.html#seguimiento">Verificación pendiente · ' + partial.map(item => escape(item.id)).join(', ') + ' →</a>'
+  url.searchParams.set('hallazgo', f.id);
+  history.replaceState(null,'',url);
+  const related = data.cases.filter(c => c.finding===f.id);
+  const pending = related.filter(c=>c.status==='Parcial');
+  const status = pending.length
+    ? `<a class="follow-up" href="/auditoria.html#seguimiento">Verificación parcial · ${pending.map(c=>escape(c.id)).join(', ')} →</a>`
     : '<span class="verified-label">Corregido en la copia local</span>';
-  const cases = finding.cases.map(item => {
-    const guide = item.wstg === 'Complementaria' ? 'Control complementario' : 'WSTG-' + item.wstg;
-    return '<a class="linked-case" href="/evaluacion.html?case=' + encodeURIComponent(item.id) + '">' +
-      escape(item.id + ' · ' + guide + ' · ' + item.status) + '</a>';
-  }).join('');
-  const related = finding.id === 'H11'
-    ? '<a class="linked-case" href="/evaluacion.html?case=A01-01">A01-01 · Burp y comparación del kardex</a>' : '';
-  const category = finding.categories.map(code => '<span class="category-chip">OWASP ' + escape(code) + ':2025</span>').join(' ');
-  const verified = review ? '<section class="detail-card"><h3>Qué se verificó</h3><ul class="finding-checks">' +
-    review.verified.map(item => '<li>' + escape(item) + '</li>').join('') + '</ul></section>' :
-    card('Resultado de la revisión', finding.validation);
-  panel.innerHTML = '<header class="detail-head"><div><span class="finding-code">HALLAZGO ' + escape(finding.id) +
-    '</span><h2>' + escape(finding.title) + '</h2><p class="detail-subtitle">' + category + ' ' + followUp +
-    '</p></div><span class="severity severity--' + escape(finding.severity) + '">Severidad ' +
-    escape(finding.severity.toLocaleLowerCase('es-PE')) + '</span></header>' + renderEvidence(review) +
-    '<div class="detail-grid">' +
-    (review ? card('Justificación de severidad', review.severityReason, 'impact-card') : '') + verified +
-    card('Causa raíz', finding.cause) + card('Mitigación registrada', finding.mitigation, 'mitigation-card') +
-    card('Comprobación documentada', finding.reproduction) + card('Impacto potencial', finding.potentialImpact) +
-    card('Validación y descarte de falso positivo', review?.assessment ?? finding.evidenceNote, 'false-positive-card wide') +
-    '<section class="detail-card wide"><h3>Referencias de código</h3><div class="code-refs">' +
-    '<div class="code-ref"><span>Versión previa</span><code>' + escape(finding.codeReferences.antes) + '</code></div>' +
-    '<div class="code-ref"><span>Cambio registrado</span><code>' + escape(finding.codeReferences.despues) + '</code></div>' +
-    '</div></section>' +
-    '<section class="detail-card wide"><h3>Casos y fuentes registradas</h3><div class="linked-cases">' + cases + related +
-    '</div><div class="tag-row">' + finding.tools.map(tool => '<span class="tag">' + escape(tool) + '</span>').join('') +
-    '</div><p class="evidence-ref">' + escape(finding.evidenceRefs) + '</p></section></div>';
+  const category = f.categories.map(id=>`<span class="category-chip">OWASP ${escape(id)}:2025</span>`).join(' ');
+  const nav = Object.entries(views).map(([key,title])=>
+    `<a href="?hallazgo=${f.id}&amp;vista=${key}" ${key===view?'aria-current="page"':''}>${title}${key==='casos'?' ('+related.length+')':''}</a>`).join('');
+  const verified = `<section class="detail-card"><h3>Resultado observado</h3><ul class="finding-checks">${r.verified.map(v=>`<li>${escape(v)}</li>`).join('')}</ul></section>`;
+  const follow = pending.map(c=>card('Pendiente · '+escape(c.id),c.result,'wide impact-card')).join('');
+  const record = `<div class="record-link"><a href="${escape(r.recordUrl)}">Consultar registro y huella SHA-256 →</a>
+    <span>${r.sourceType==='document'?'Ficha documental':'Captura y registro'} · ${escape(f.id)}</span></div>`;
+  let content;
+  if (view==='resumen') {
+    content = `<div class="detail-grid">
+      ${card('Causa raíz',f.cause)}${card('Impacto potencial',f.potentialImpact,'impact-card')}
+      ${card('Justificación de severidad',r.severityReason)}${card('Medida aplicada',f.mitigation,'mitigation-card')}
+      ${follow}${card('Descarte de falso positivo y límites',r.assessment,'wide false-positive-card')}</div>`;
+  } else if (view==='mitigacion') {
+    content = `<div class="detail-grid">${card('Causa raíz',f.cause)}${card('Mitigación específica',f.mitigation,'mitigation-card')}</div>
+      <section class="sample"><h3>Cambio de código o configuración</h3>
+      <p>Fragmentos seleccionados de la copia original y la versión corregida del aula.</p>
+      <div class="twins">${excerpt('Antes',diff.before.location,diff.before.text,'old')}${excerpt('Después',diff.after.location,diff.after.text,'fix')}</div>
+      <details><summary>Referencias del cambio</summary><p>${escape(f.codeReferences.antes)}</p><p>${escape(f.codeReferences.despues)}</p></details></section>
+      <div class="detail-grid">${card('Resultado esperado',p.expected)}${verified}${follow}</div>`;
+  } else if (view==='evidencia') {
+    content = record+traffic(f)+renderEvidence(r);
+  } else {
+    content = `<section class="sample"><h3>Controles vinculados</h3>
+      ${related.map(c=>`<div class="case-row"><a href="/evaluacion.html?case=${c.id}">${escape(c.id)} · ${c.wstg==='Complementaria'?'Complementaria':'WSTG-'+escape(c.wstg)} →</a>
+        <strong>${escape(c.status)}</strong><p>${escape(c.objective)}</p><small>${escape(c.tools.join(' · '))}</small><p>${escape(c.result)}</p></div>`).join('')}
+      ${f.id==='H11'?'<a href="/evaluacion.html?case=A01-01">Control relacionado A01-01 · rechazo del cliente y kardex</a>':''}
+      <p class="evidence-ref">${escape(f.evidenceRefs)}</p></section>`;
+  }
+  const protocol = `<div class="detail-grid"><section class="detail-card wide protocol"><h3>Procedimiento de verificación</h3>
+    <p>${escape(p.sample)}</p><ol>${p.steps.map(s=>`<li>${escape(s)}</li>`).join('')}</ol></section>
+    ${card('Resultado esperado',p.expected)}${verified}</div>`;
+  panel.innerHTML = `<header class="detail-head"><div><span class="finding-code">HALLAZGO ${escape(f.id)}</span>
+    <h2>${escape(f.title)}</h2><p class="detail-subtitle">${category} ${status}</p></div>
+    <span class="severity severity--${escape(f.severity)}">Severidad ${escape(f.severity.toLowerCase())}</span></header>
+    <nav class="dossier-nav" aria-label="Detalle del hallazgo">${nav}</nav>
+    ${content}${view==='resumen'?protocol:''}
+    <div class="record-link"><a href="/auditoria.html#trazabilidad">← Matriz de trazabilidad</a>
+    <a href="?hallazgo=${f.id}&amp;vista=${view==='evidencia'?'mitigacion':'evidencia'}">${view==='evidencia'?'Examinar mitigación':'Ver evidencia'} →</a></div>`;
 }
-
 async function start() {
   try {
     const response = await fetch('/owasp-hallazgos.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('No se pudo cargar el registro.');
     data = await response.json();
+    const matrix = await fetch('/owasp-auditoria.json', {cache:'no-store'});
+    if (!matrix.ok) throw new Error('Matriz no disponible');
+    data.cases = (await matrix.json()).categories.flatMap(g=>g.cases);
     const id = new URLSearchParams(location.search).get('hallazgo');
     if (data.findings.some(finding => finding.id === id)) active = id;
     byId('source-note').textContent = 'Hallazgos de la revisión académica local. Las fichas indican si la evidencia proviene de código, de una respuesta HTTP o de una prueba funcional.';
     renderSummary();
     renderTools();
     renderList();
+    if (active===id) byId('detail').scrollIntoView({block:'start'});
+    byId('detail').addEventListener('click', event=>{
+      const a = event.target.closest('a[href^="?hallazgo="]');
+      if (!a || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      history.pushState(null,'',a.href);
+      renderDetail();
+      byId('detail').scrollIntoView({block:'start'});
+    });
+    window.addEventListener('popstate',()=>{
+      active = new URLSearchParams(location.search).get('hallazgo') || 'H01';
+      byId('query').value = '';
+      byId('severity').value = '';
+      renderList();
+    });
     byId('query').addEventListener('input', renderList);
     byId('severity').addEventListener('change', renderList);
     byId('finding-list').addEventListener('click', event => {

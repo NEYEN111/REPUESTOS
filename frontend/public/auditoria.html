@@ -32,9 +32,12 @@
       <section id="overview" aria-label="Resumen del dictamen"></section>
       <nav class="views" aria-label="Secciones de auditoría">
         <a href="#hallazgos">Hallazgos</a><a href="#seguimiento">Seguimiento <span id="count"></span></a>
-        <a href="#evidencias">Evidencias</a><a href="#metodo">Alcance y metodología</a><a href="#fuentes">Antecedentes y referencias</a>
+        <a href="#trazabilidad">Trazabilidad</a><a href="#evidencias">Evidencias</a><a href="#herramientas">Herramientas</a><a href="#metodo">Alcance y metodología</a><a href="#fuentes">Antecedentes y referencias</a>
       </nav>
       <section id="hallazgos" class="view">
+        <details id="analytics"><summary>Distribución por severidad, resultado y categoría</summary>
+          <div id="breakdown"></div><small>Un mismo hallazgo puede estar vinculado a más de una categoría. Selecciona una barra para filtrar.</small>
+        </details>
         <div class="filters">
           <input id="search" type="search" aria-label="Buscar hallazgos" placeholder="Buscar por riesgo, ID, caso o herramienta">
           <select id="severity" aria-label="Severidad"><option value="">Toda severidad</option><option>Alta</option><option>Media</option><option>Baja</option></select>
@@ -46,6 +49,26 @@
           <tbody id="register"></tbody>
         </table></div>
         <p class="note">Cierre local por hallazgo según sus controles vinculados. Una verificación parcial indica que falta evidencia para confirmar el cierre completo.</p>
+      </section>
+      <section id="trazabilidad" class="view" hidden>
+        <h2>Matriz de trazabilidad</h2>
+        <p id="trace-summary"></p>
+        <details class="legend"><summary>Interpretación de los resultados</summary>
+          <p><b>Conforme</b> equivale a «No vulnerable» en el escenario verificado. <b>Vulnerable</b> indica que se confirmó el fallo. <b>No aplica</b> identifica una condición ausente del alcance. <b>Parcial</b> requiere evidencia adicional para emitir el dictamen.</p>
+        </details>
+        <div class="filters">
+          <input id="lookup" type="search" aria-label="Buscar controles" placeholder="ID, WSTG, hallazgo u objetivo">
+          <select id="group" aria-label="Categoría OWASP"><option value="">Todo OWASP</option></select>
+          <select id="outcome" aria-label="Resultado"><option value="">Todo resultado</option><option value="Conforme">Conforme · No vulnerable</option><option>Parcial</option><option>No aplica</option><option>Vulnerable</option></select>
+          <select id="tool-name" aria-label="Herramienta"><option value="">Toda herramienta</option></select>
+          <button id="clear-trace">Limpiar</button><span id="trace-count" role="status"></span>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Caso y guía</th><th>Objetivo</th><th>Herramienta o técnica</th><th>Verificación</th><th>Referencia</th></tr></thead><tbody id="trace-body"></tbody></table></div>
+      </section>
+      <section id="herramientas" class="view" hidden>
+        <h2>Herramientas de verificación</h2>
+        <p>Tres registros del aula local. Cada enlace lleva al caso, a la evidencia seleccionada o al conjunto de controles de la herramienta.</p>
+        <div id="methods"></div>
       </section>
       <section id="seguimiento" class="view" hidden>
         <h2>Verificaciones pendientes</h2>
@@ -68,7 +91,7 @@
         <li><a href="/evaluacion.html?case=A01-01">Burp Suite · A01-01</a> — registro del rechazo HTTP 403 al cliente. La comprobación funcional contrastó el saldo, las reservas y el kardex.</li>
         <li><a href="/hallazgos.html?hallazgo=H08">Python y revisión de código · H08</a> — validación de la decisión de pago y sus cambios de estado.</li></ul>
         <h2>Conclusiones</h2>
-        <p>Los dos hallazgos de severidad alta afectaban la titularidad de los pedidos y el proceso de pago. En la revisión posterior, el titular obtuvo acceso a su pedido y la otra cuenta recibió un rechazo. Una decisión de pago incompleta también se rechazó. La bitácora vinculó alertas y eventos, y la verificación del inventario confirmó que el intento denegado conservó el saldo.</p>
+        <p>Los dos hallazgos de severidad alta afectaban la <a href="/hallazgos.html?hallazgo=H01&amp;vista=mitigacion">titularidad de los pedidos (H01)</a> y el <a href="/hallazgos.html?hallazgo=H08&amp;vista=mitigacion">proceso de pago (H08)</a>. En la revisión posterior, el titular obtuvo acceso a su pedido y la otra cuenta recibió un rechazo. Una decisión de pago incompleta también se rechazó. La bitácora vinculó alertas y eventos, y la verificación del inventario confirmó que el intento denegado conservó el saldo.</p>
         <p>El dictamen se limita a los casos registrados. Quedan pendientes la verificación de la cookie sobre TLS y la aprobación independiente del flujo de compilación. <a href="#seguimiento">Consultar criterios de cierre</a></p>
       </section>
       <section id="fuentes" class="view prose" hidden>

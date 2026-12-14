@@ -102,6 +102,9 @@ function renderCase(item) {
         ${item.tools.map(tool => `<span class="chip">${escape(tool)}</span>`).join('')}</div>
         <h3>Registros vinculados</h3><p class="evidence-tags">${evidence.length ? evidence.map(escape).join(' · ') : 'Sin registro individual'}</p>
         ${item.finding ? `<a class="small-link" href="/hallazgos.html?hallazgo=${encodeURIComponent(item.finding)}">Hallazgo ${escape(item.finding)} · ${escape(item.severity)}</a>` : ''}
+        ${item.finding ? `<a class="small-link" href="/hallazgos.html?hallazgo=${encodeURIComponent(item.finding)}&amp;vista=evidencia">Ver evidencia</a>
+          <a class="small-link" href="/hallazgos.html?hallazgo=${encodeURIComponent(item.finding)}&amp;vista=mitigacion">Antes y después</a>` : ''}
+        ${item.localRun ? '<a class="small-link" href="/hallazgos.html?hallazgo=H11&amp;vista=evidencia">Registro del rechazo · H11</a>' : ''}
         ${item.demo ? `<a class="small-link" href="${escape(item.demo.url)}">${escape(item.demo.label)} ↗</a>` : ''}
       </div>
       ${renderRun(item.localRun)}

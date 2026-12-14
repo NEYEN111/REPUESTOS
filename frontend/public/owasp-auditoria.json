@@ -308,14 +308,14 @@
         {
           "id": "A02-05",
           "wstg": "CLNT-09",
-          "area": "Pantallas autenticadas",
-          "objective": "Revisar la política que impide incrustar páginas sensibles en sitios no autorizados.",
+          "area": "Cabeceras de páginas públicas",
+          "objective": "Comprobar las restricciones de inserción en marcos en las respuestas HTML observadas sin sesión.",
           "tools": [
             "Revisión de código",
             "OWASP ZAP"
           ],
           "status": "Conforme",
-          "result": "La respuesta añadió frame-ancestors 'none' y X-Frame-Options DENY. ZAP observó las cabeceras en el documento HTML y en la ruta de gestión.",
+          "result": "ZAP 2.17.1 registró DENY y frame-ancestors en /aula.html. Una muestra anterior con ZAP 2.17.0 incluyó el documento público de /gestion/inventario sin iniciar sesión. El registro acredita cabeceras, no acceso a datos de gestión.",
           "evidence": [
             "A",
             "Z",
@@ -381,7 +381,7 @@
               "La respuesta anterior carecía de las dos cabeceras de protección.",
               "La respuesta actual conserva HTTP 200 e incluye una política de contenido con frame-ancestors none y X-Frame-Options DENY."
             ],
-            "scope": "Muestra de la página pública del aula. Se verificó la presencia y el valor de las cabeceras."
+            "scope": "Captura de /aula.html sin sesión · ZAP 2.17.1. La muestra de ZAP 2.17.0 se conserva en la ficha H04."
           }
         }
       ]

@@ -33,3 +33,33 @@
 .verified-label { color:#185a48; background:#e4f5ed; }
 #detail { scroll-margin-top:12px; }
 .tool-grid { grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr)); }
+
+.detail-panel{scroll-margin-top:12px;min-width:0}
+.dossier-nav,.record-link{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.dossier-nav{border-bottom:1px solid var(--line)}
+.dossier-nav a,.record-link a,.sample a{font-size:14px;font-weight:650;color:#305365}
+.dossier-nav a{padding:13px 0 10px;border-bottom:3px solid transparent;text-decoration:none}
+.dossier-nav a[aria-current],.dossier-nav a:hover{border-color:#b93e1d;color:#9b3519}
+.record-link{justify-content:space-between;padding:13px 0 0;margin-top:12px;border-top:1px solid var(--line);font-size:13px;color:#526772}
+.dossier-nav+.record-link{border:0;margin-top:0}
+.sample{margin:18px 0;font-size:14px;line-height:1.55;overflow-wrap:anywhere;color:#253f4d}
+.sample h3{margin:0 0 6px;font-size:18px}
+.sample p{margin:4px 0 12px}
+.sample details{margin-top:12px}
+.sample summary{cursor:pointer;font-weight:600;margin-bottom:8px}
+.twins,.balance{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.excerpt{border-radius:5px;background:#f2f6f7;padding:14px;border-top:3px solid #395a69;min-width:0}
+.excerpt h4{margin:0 0 3px;font-size:15px}
+.sample small{color:#506573;font-size:12px;overflow-wrap:anywhere}
+.excerpt pre{margin:10px 0 0;font:13px/1.55 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+.excerpt.old{background:#fff6ee;border-color:#ba602c}
+.excerpt.fix{background:#eef8f4;border-color:#26816b}
+.sample details .excerpt{margin:10px 0}
+.balance{grid-template-columns:repeat(3,1fr);margin:12px 0;padding:14px 18px;border-radius:4px;background:#223944;color:white}
+.balance strong{display:block;font-size:19px}
+.case-row{border-bottom:1px solid var(--line);padding:14px 0}
+.case-row strong{float:right;color:#325161}
+.protocol ol{padding-left:22px;margin:8px 0 0;font-size:14px;line-height:1.7}
+.protocol li::marker{font-weight:700;color:#a43a19}
+.detail-card p,.finding-checks li{font-size:14px;line-height:1.55}
+@media(max-width:1050px){.twins{grid-template-columns:minmax(0,1fr)}}

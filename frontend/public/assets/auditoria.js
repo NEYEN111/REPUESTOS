@@ -75,9 +75,10 @@ function drawRegister(findings) {
     badge.className = 'state ' + f.state;
     state.append(badge);
     const detail = node('td');
-    const open = link('Ver ficha', findingUrl(f.id));
-    open.setAttribute('aria-label','Ver ficha de '+f.id);
-    detail.append(open);
+    const open = proofLink(f.id,'evidencia','Evidencia');
+    open.setAttribute('aria-label','Evidencia de '+f.id);
+    detail.className='trace-links';
+    detail.append(open,proofLink(f.id,'mitigacion','Mitigación'));
     row.append(node('td',f.id),name,node('td',f.categories.join(' · ')),priority,state,detail);
     return row;
   });
@@ -104,9 +105,9 @@ function followUp(pending) {
 function gallery(findings) {
   const figures = [];
   for (const f of findings) {
-    const {capture, additionalCaptures = [], recordUrl} = f.review;
+    const {capture, additionalCaptures = [], sourceType} = f.review;
     for (const image of [capture,...additionalCaptures].filter(Boolean)) {
-      const type = recordUrl ? 'Ficha documental' : /burp|zap/.test(image.url) ? 'Tráfico HTTP' : 'Registro operativo';
+      const type = sourceType==='document' ? 'Ficha documental' : /burp|zap/.test(image.url) ? 'Tráfico HTTP' : 'Registro operativo';
       if (byId('type').value && byId('type').value !== type) continue;
       const figure = node('figure');
       const button = node('button');
@@ -117,19 +118,129 @@ function gallery(findings) {
       button.onclick = () => {
         Object.assign(byId('image'),{src:image.url,alt:image.alt});
         byId('caption').textContent = image.caption;
-        byId('source').href = findingUrl(f.id);
+        byId('source').href = findingUrl(f.id)+'&vista=evidencia';
         byId('source').textContent = 'Abrir ficha '+f.id;
         byId('preview').showModal();
       };
       const caption = node('figcaption');
-      caption.append(node('b',f.id+' · '+type),image.caption,' ',link('Ver ficha',findingUrl(f.id)));
+      caption.append(node('b',f.id+' · '+type),image.caption,' ',proofLink(f.id,'evidencia','Ver evidencia'));
       figure.append(button,caption);
-      figures.push({figure,documentary: Boolean(recordUrl)});
+      figures.push({figure,documentary: sourceType==='document'});
     }
   }
   figures.sort((a,b) => Number(a.documentary) - Number(b.documentary));
   byId('gallery').replaceChildren(...figures.map(item => item.figure));
 }
+function proofLink(id,view,title) {
+  return link(title, findingUrl(id)+'&vista='+view);
+}
+function buildTrace(groups,findings,tools) {
+  const cases = groups.flatMap(g=>g.cases.map(c=>({...c,group:g.id,category:g.name})));
+  const mapped = cases.filter(c=>c.wstg!=='Complementaria').length;
+  byId('trace-summary').textContent = mapped+' casos con referencia WSTG · '+(cases.length-mapped)+' controles complementarios. Los resultados corresponden al aula local.';
+  for (const g of groups) byId('group').add(new Option(g.id+' · '+g.name,g.id));
+  for (const t of tools) byId('tool-name').add(new Option(t.name,t.name));
+  function draw() {
+    const query = normalize(byId('lookup').value.trim());
+    const tool = byId('tool-name').value;
+    const filtered = cases.filter(c=>
+      (!byId('group').value || c.group===byId('group').value) &&
+      (!byId('outcome').value || c.status===byId('outcome').value) &&
+      (!tool || c.tools.includes(tool) || (tool==='OWASP ZAP' && c.tools.includes('ZAP (observación pasiva)'))) &&
+      normalize([c.id,c.wstg,'WSTG-'+c.wstg,c.finding,c.category,c.area,c.objective,c.result,...c.tools].join(' ')).includes(query));
+    const rows = filtered.map(c=>{
+      const row = node('tr');
+      const item = node('td');
+      item.append(link(c.id,caseUrl(c.id)),node('small',c.wstg==='Complementaria'?'Complementaria':'WSTG-'+c.wstg));
+      const goal = node('td');
+      goal.append(link(c.area,caseUrl(c.id)),node('small',c.objective));
+      const outcome = node('td');
+      outcome.append(node('span',c.status,'state '+(c.status==='Conforme'?'closed':c.status==='Parcial'?'partial':'outside')));
+      const info = node('details'), heading = node('summary','Resultado');
+      info.append(heading,node('small',c.result));
+      outcome.append(info);
+      const proof = node('td',null,'trace-links');
+      if (c.finding) {
+        proof.append(proofLink(c.finding,'evidencia',c.finding+' · Evidencia'),proofLink(c.finding,'mitigacion','Mitigación'));
+      } else {
+        proof.append(link('Ver control',caseUrl(c.id)),node('small','Sin hallazgo asociado'));
+        if(c.localRun) proof.append(proofLink('H11','evidencia','Registro del 403'));
+      }
+      row.append(item,goal,node('td',c.tools.join(' · ')),outcome,proof);
+      return row;
+    });
+    byId('trace-count').textContent = filtered.length+' de '+cases.length+' controles';
+    if (!rows.length) {
+      const row = node('tr'), cell=node('td','Sin coincidencias. Prueba con otro filtro.','empty');
+      cell.colSpan=5;
+      row.append(cell);
+      rows.push(row);
+    }
+    byId('trace-body').replaceChildren(...rows);
+  }
+  for (const control of document.querySelectorAll('#trazabilidad input,#trazabilidad select')) control.oninput=draw;
+  function filterBy(group='',tool='',status='') {
+    byId('lookup').value='';
+    byId('group').value=group;
+    byId('tool-name').value=tool;
+    byId('outcome').value=status;
+    draw();
+  }
+  byId('clear-trace').onclick=()=>filterBy();
+  draw();
+  function chart(title,entries,total,action) {
+    const box=node('article');
+    box.append(node('h3',title));
+    for (const [id,label,n] of entries) {
+      const button=node('button');
+      const bar=node('meter');
+      bar.min=0;
+      bar.max=total;
+      bar.value=n;
+      bar.setAttribute('aria-hidden','true');
+      button.append(node('span',label),bar,node('strong',n));
+      button.onclick=()=>action(id);
+      box.append(button);
+    }
+    byId('breakdown').append(box);
+  }
+  chart('Hallazgos por severidad',['Alta','Media','Baja'].map(s=>[s,s,findings.filter(f=>f.severity===s).length]),findings.length,s=>{
+    byId('search').value='';
+    byId('state').value='';
+    byId('severity').value=s;
+    if(location.hash==='#corregidos') history.replaceState(null,'','#hallazgos');
+    drawRegister(findings);
+    byId('search').scrollIntoView({block:'center'});
+  });
+  chart('Resultado de los controles',['Conforme','Parcial','No aplica'].map(s=>[s,s,cases.filter(c=>c.status===s).length]),cases.length,s=>{
+    filterBy('','',s);
+    location.hash='trazabilidad';
+  });
+  chart('Hallazgos vinculados por categoría',groups.map(g=>[g.id,g.id,new Set(g.cases.map(c=>c.finding).filter(Boolean)).size]),findings.length,id=>{
+    filterBy(id);
+    location.hash='trazabilidad';
+  });
+  for(const button of byId('breakdown').lastChild.querySelectorAll('button')) {
+    button.title=groups.find(g=>g.id===button.firstChild.textContent).name;
+  }
+  const sources = [
+    ['Burp Suite Community','HTTP 403','A01-01','H11','La solicitud del cliente fue rechazada. El contraste funcional conservó 10 unidades, 0 reservas y un movimiento.'],
+    ['OWASP ZAP','HTTP 200','A02-05','H04','La respuesta de /aula.html incorporó las dos cabeceras de protección. El análisis fue pasivo y sin sesión.'],
+    ['Prueba funcional Python','Stock y kardex','A06-01','H07','Un ajuste válido generó un movimiento. El rechazo y la reversión conservaron los saldos de sus respectivos casos.']
+  ];
+  for(const [name,title,id,finding,description] of sources) {
+    const box=node('article');
+    const preview=proofLink(finding,'evidencia','');
+    const img=node('img'), image=findings.find(f=>f.id===finding).review.capture;
+    Object.assign(img,{src:image.url,alt:image.alt,loading:'lazy'});
+    preview.append(img);
+    const filter=link('Filtrar matriz →','#trazabilidad');
+    filter.addEventListener('click',()=>filterBy('',name));
+    box.append(preview,node('small',name),node('h3',title),node('p',description),link(id,caseUrl(id)),proofLink(finding,'evidencia','Evidencia'),filter);
+    byId('methods').append(box);
+  }
+}
+
 async function load(path) {
   const response = await fetch(path,{cache:'no-store'});
   if (!response.ok) throw new Error();
@@ -145,7 +256,10 @@ async function start() {
       const closed = applicable.length > 0 && applicable.every(c => c.status === 'Conforme');
       return {...f,state:closed?'closed':'partial'};
     });
+    const rank = ['Crítica','Alta','Media','Baja'];
+    findings.sort((a,b)=>rank.indexOf(a.severity)-rank.indexOf(b.severity));
     overview(findings,cases,pending);
+    buildTrace(matrix.categories,findings,register.tools);
     followUp(pending);
     gallery(findings);
     byId('type').onchange = () => gallery(findings);
@@ -188,6 +302,9 @@ async function start() {
     selectView();
     byId('loading').hidden = true;
     byId('dashboard').hidden = false;
+    if (location.hash && byId(location.hash.slice(1))?.classList.contains('view')) {
+      document.querySelector('.views').scrollIntoView({block:'start'});
+    }
   } catch {
     byId('loading').textContent = 'No se pudo cargar el registro. Actualiza la página para reintentar.';
   }

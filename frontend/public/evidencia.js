@@ -7,7 +7,15 @@ async function main(){
   const [findings, sources] = await Promise.all([a.json(),b.json()]);
   const item = findings.findings.find(x=>x.id===id), proof=sources.findings[id];
   if(!item||!proof) throw Error('Hallazgo no registrado');
-  const blocks = proof.controls.map(x=>`<article><h3>${esc(x.name)}</h3><code>${esc(JSON.stringify(x.record))}</code></article>`).join('');
-  document.getElementById('content').innerHTML = `<p class="eyebrow">EVIDENCIA DOCUMENTAL · ${esc(id)}</p><h1>${esc(item.title)}</h1><p class="note">Captura de la ficha local de evidencia. Los controles proceden del registro original indicado; esta imagen no es una captura de tráfico HTTP en vivo.</p><span class="badge">${esc(proof.kind)}</span><section class="grid"><article class="card"><h2>Antes de la corrección</h2><small>${esc(item.review.before.source)}</small><dl>${kv(item.review.before.items)}</dl></article><article class="card"><h2>Después de la corrección</h2><small>${esc(item.review.after.source)}</small><dl>${kv(item.review.after.items)}</dl></article><article class="card full"><h2>Registro contrastable</h2><div class="raw">${blocks}</div><p class="meta">Fuente: ${esc(proof.source)} · Fecha del registro: ${esc(proof.recordedAt)} · SHA-256 del archivo fuente: ${esc(proof.sha256)}. Se muestran únicamente campos sin credenciales ni datos personales.</p></article></section>`;
+  document.querySelector('header a').href = '/hallazgos.html?hallazgo='+id+'&vista=evidencia';
+  document.querySelector('header a').textContent = '← Evidencia '+id;
+  const format = value => esc(typeof value==='string' ? value : JSON.stringify(value,null,2));
+  const blocks = proof.controls.map(({name,record})=>{
+    const comparison = record && Object.hasOwn(record,'observado') && Object.hasOwn(record,'esperado');
+    return `<article><h3>${esc(name)}</h3>${comparison ?
+      `<dl><dt>Esperado</dt><dd><code>${format(record.esperado)}</code></dd><dt>Observado</dt><dd><code>${format(record.observado)}</code></dd></dl><b>${record.cumple===true?'Coincide':record.cumple===false?'Difiere':'Sin dictamen'}</b>` :
+      `<code>${format(record)}</code>`}</article>`;
+  }).join('');
+  document.getElementById('content').innerHTML = `<p class="eyebrow">EVIDENCIA DOCUMENTAL · ${esc(id)}</p><h1>${esc(item.title)}</h1><p class="note">Extractos del archivo local identificado al pie. Los resultados corresponden a la fecha del registro.</p><span class="badge">${esc(proof.kind)}</span><section class="grid"><article class="card"><h2>Antes de la corrección</h2><small>${esc(item.review.before.source)}</small><dl>${kv(item.review.before.items)}</dl></article><article class="card"><h2>Después de la corrección</h2><small>${esc(item.review.after.source)}</small><dl>${kv(item.review.after.items)}</dl></article><article class="card full"><h2>Registro contrastable</h2><div class="raw">${blocks}</div><p class="meta">Fuente: ${esc(proof.source)} · Fecha del registro: ${esc(proof.recordedAt)} · SHA-256 del archivo fuente: ${esc(proof.sha256)}. Se muestran únicamente campos sin credenciales ni datos personales.</p></article></section>`;
 }
 main().catch(e=>{document.getElementById('content').textContent=e.message});
