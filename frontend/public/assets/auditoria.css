@@ -108,3 +108,24 @@ meter::-webkit-meter-optimum-value{background:#296978}
 #methods a{margin-right:12px;font-size:13px;font-weight:600}
 @media(max-width:980px){#breakdown,#methods{grid-template-columns:1fr}}
 .legend{margin:-5px 0 14px;font-size:14px;color:#315363}.legend summary{cursor:pointer;font-weight:600}
+
+#mit-rows td{vertical-align:top;line-height:1.5;font-size:13px}
+#mit-rows td:nth-child(2){width:28%}
+#mit-rows td:nth-child(3){width:32%}
+#mit-rows p{margin:0 0 6px}
+#mit-rows a{font-weight:650}
+#mit-count{font-size:13px;color:#536771}
+#register .area-tag{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#93431e;font-weight:700;margin:0 0 4px}
+#search{width:min(300px,100%)}
+#metodo summary{cursor:pointer;font-weight:bold}
+@media(max-width:740px){
+#hallazgos .table-wrap,#mitigaciones .table-wrap{background:transparent;border:0}
+#hallazgos thead,#mitigaciones thead{display:none}
+#register,#mit-rows{display:block}
+#register tr,#mit-rows tr{display:flex;flex-wrap:wrap;align-items:center;border:1px solid var(--line);background:white;border-radius:6px;margin:10px 0;padding:10px}
+#register td,#mit-rows td{display:block;width:auto;padding:6px;border:0}
+#register td:nth-child(2),#mit-rows td:nth-child(-n+3){width:100%}
+#mit-rows td:nth-child(2):before,#mit-rows td:nth-child(3):before{display:block;font-weight:bold;content:'Causa raíz'}
+#mit-rows td:nth-child(3):before{content:'Cambio aplicado'}
+#register .trace-links{display:flex;gap:15px}
+}

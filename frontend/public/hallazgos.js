@@ -71,7 +71,7 @@ function card(title, description, className = '') {
   return '<section class="detail-card ' + className + '"><h3>' + title + '</h3><p>' + escape(description) + '</p></section>';
 }
 
-const views = {resumen:'Resumen', evidencia:'Evidencia', mitigacion:'Mitigación', casos:'Casos vinculados'};
+const views = {resumen:'Resumen', evidencia:'Evidencia', mitigacion:'Mitigación', verificacion:'Verificación', casos:'Casos vinculados'};
 const selectedView = () => {
   const key = new URLSearchParams(location.search).get('vista');
   return Object.hasOwn(views,key) ? key : 'resumen';
@@ -79,7 +79,35 @@ const selectedView = () => {
 function excerpt(label, location, text, tone) {
   return `<section class="excerpt ${tone}"><h4>${escape(label)}</h4><small>${escape(location)}</small><pre><code>${escape(text)}</code></pre></section>`;
 }
+function functionalProof(f) {
+  const proof = f.review.localProof;
+  const source = data.sources[f.id];
+  const controls = new Map(source.controls.map(c=>[c.name,c.record]));
+  const format = (type,value) => {
+    if (typeof value==='boolean') return value?'Sí':'No';
+    if (Array.isArray(value)) return value.length===0?'Lista vacía':JSON.stringify(value);
+    return (type==='HTTP'?'HTTP ':'')+String(value);
+  };
+  const lines=proof.rows.map(([id,key,action,index,type])=>{
+    const record=controls.get(key);
+    const read=k=>index===null?record[k]:record[k][index];
+    const ok=JSON.stringify(read('esperado'))===JSON.stringify(read('observado'));
+    return `<tr><td><a href="/evaluacion.html?case=${id}">${id}</a><small>${escape(key)}</small></td>
+      <td>${escape(action)}<small>${type}</small></td><td>${escape(format(type,read('esperado')))}</td>
+      <td><b>${escape(format(type,read('observado')))}</b><small>${ok?'Coincide':'Difiere'}</small></td></tr>`;
+  }).join('');
+  return `<section class="sample lab-proof"><h3>Verificación funcional · Python</h3>
+    <p>${limaDate.format(new Date(source.recordedAt))} (Lima) · SQLite temporal · FastAPI TestClient</p>
+    <p>Resultados posteriores a la corrección. Los métodos y roles proceden del guion de prueba. Los valores se leen de los registros originales, sin publicar sesiones ni archivos completos.</p>
+    <table><thead><tr><th>Caso</th><th>Comprobación</th><th>Esperado</th><th>Observado</th></tr></thead><tbody>${lines}</tbody></table>
+    <h4>Por qué se confirmó</h4><p>${escape(f.review.assessment)}</p>
+    <details><summary>Fuentes y huellas SHA-256</summary>
+    <p>Versión base de la revisión · ${escape(proof.revision)}</p>
+    ${Object.entries(proof.refs).map(([id,r])=>`<p>${id} · ${escape(r.archivo)} · línea ${r.linea}</p>`).join('')}
+    ${[[source.source,source.sha256],['controles.py',proof.script],['revision-codigo.json',proof.code]].map(([name,hash])=>`<p>${escape(name)}<br><small>${escape(hash)}</small></p>`).join('')}</details></section>`;
+}
 function traffic(f) {
+  if (f.review.localProof) return functionalProof(f);
   if (f.id === 'H11') {
     const {burp:b,before,after,sameLedger} = data.cases.find(c=>c.id==='A01-01').localRun;
     const request = b.method+' '+b.path+'\nContent-Type: '+b.request.contentType+'\n\n'+JSON.stringify(b.request.body,null,2);
@@ -143,6 +171,8 @@ function renderDetail() {
       <div class="twins">${excerpt('Antes',diff.before.location,diff.before.text,'old')}${excerpt('Después',diff.after.location,diff.after.text,'fix')}</div>
       <details><summary>Referencias del cambio</summary><p>${escape(f.codeReferences.antes)}</p><p>${escape(f.codeReferences.despues)}</p></details></section>
       <div class="detail-grid">${card('Resultado esperado',p.expected)}${verified}${follow}</div>`;
+  } else if (view==='verificacion') {
+    content = '';
   } else if (view==='evidencia') {
     content = record+traffic(f)+renderEvidence(r);
   } else {
@@ -159,7 +189,7 @@ function renderDetail() {
     <h2>${escape(f.title)}</h2><p class="detail-subtitle">${category} ${status}</p></div>
     <span class="severity severity--${escape(f.severity)}">Severidad ${escape(f.severity.toLowerCase())}</span></header>
     <nav class="dossier-nav" aria-label="Detalle del hallazgo">${nav}</nav>
-    ${content}${view==='resumen'?protocol:''}
+    ${content}${view==='verificacion'?protocol+follow+record:''}
     <div class="record-link"><a href="/auditoria.html#trazabilidad">← Matriz de trazabilidad</a>
     <a href="?hallazgo=${f.id}&amp;vista=${view==='evidencia'?'mitigacion':'evidencia'}">${view==='evidencia'?'Examinar mitigación':'Ver evidencia'} →</a></div>`;
 }
@@ -168,6 +198,9 @@ async function start() {
     const response = await fetch('/owasp-hallazgos.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('No se pudo cargar el registro.');
     data = await response.json();
+    const archive=await fetch('/evidencia-fuentes.json',{cache:'no-store'});
+    if (!archive.ok) throw Error('Registro no disponible');
+    data.sources=(await archive.json()).findings;
     const matrix = await fetch('/owasp-auditoria.json', {cache:'no-store'});
     if (!matrix.ok) throw new Error('Matriz no disponible');
     data.cases = (await matrix.json()).categories.flatMap(g=>g.cases);

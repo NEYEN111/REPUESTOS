@@ -474,7 +474,7 @@
         },
         {
           "id": "A03-05",
-          "wstg": "CLNT-13",
+          "wstg": "Complementaria",
           "area": "Recursos del navegador",
           "objective": "Inventariar scripts externos cargados y revisar las medidas de confianza e integridad aplicables.",
           "tools": [
@@ -482,7 +482,7 @@
             "Navegador / API"
           ],
           "status": "Conforme",
-          "result": "En la ficha observada, todos los scripts con atributo src procedían del origen local. La política script-src limita ese origen en los documentos servidos.",
+          "result": "En la ficha observada, todos los scripts con atributo src procedían del origen local. La política script-src limita ese origen en los documentos servidos. Se inventariaron los orígenes de los scripts. Este registro no evalúa la inclusión de scripts entre sitios.",
           "evidence": [
             "JS",
             "CH",
@@ -645,7 +645,7 @@
         },
         {
           "id": "A05-03",
-          "wstg": "INPV-01",
+          "wstg": "Complementaria",
           "area": "Términos de búsqueda",
           "objective": "Revisar que el término mostrado en la interfaz se trata como texto.",
           "tools": [
@@ -653,7 +653,7 @@
             "Navegador / API"
           ],
           "status": "Conforme",
-          "result": "La página de catálogo colocó el término de búsqueda como texto de un encabezado React. Chrome mostró «Resultados para» al buscar Filtro.",
+          "result": "La página de catálogo colocó el término de búsqueda como texto de un encabezado React. Chrome mostró «Resultados para» al buscar Filtro. Observación del texto de búsqueda y revisión del componente. No se acredita una evaluación completa de XSS reflejado.",
           "evidence": [
             "CH",
             "catalogo"
@@ -666,7 +666,7 @@
         },
         {
           "id": "A05-04",
-          "wstg": "INPV-02",
+          "wstg": "Complementaria",
           "area": "Campos persistidos de catálogo",
           "objective": "Verificar que los nombres y descripciones se renderizan como datos.",
           "tools": [
@@ -674,7 +674,7 @@
             "Navegador / API"
           ],
           "status": "Conforme",
-          "result": "La ficha inserta nombre y descripción como expresiones de texto de React. Chrome abrió el producto ficticio y verificó su nombre.",
+          "result": "La ficha inserta nombre y descripción como expresiones de texto de React. Chrome abrió el producto ficticio y verificó su nombre. Revisión de la salida del catálogo. No se acredita el ciclo completo de almacenamiento y lectura de contenido.",
           "evidence": [
             "CH",
             "catalogo-publico"
@@ -687,14 +687,14 @@
         },
         {
           "id": "A05-05",
-          "wstg": "CLNT-01",
+          "wstg": "Complementaria",
           "area": "Vistas React",
           "objective": "Revisar usos de inserción directa de HTML y su tratamiento de datos controlados por el usuario.",
           "tools": [
             "Revisión de código"
           ],
           "status": "Conforme",
-          "result": "Se revisaron los sinks de inserción de HTML en el código propio de React y del aula. La evidencia de revisión delimita las carpetas y expresiones buscadas.",
+          "result": "Se revisaron los sinks de inserción de HTML en el código propio de React y del aula. La evidencia de revisión delimita las carpetas y expresiones buscadas. Revisión estática de componentes. No se acredita una comprobación dinámica de XSS en el DOM.",
           "evidence": [
             "DOM"
           ],
@@ -868,7 +868,7 @@
         },
         {
           "id": "A07-03",
-          "wstg": "ATHN-10",
+          "wstg": "Complementaria",
           "area": "Acceso rápido",
           "objective": "Identificar si el acceso rápido está disponible en el entorno y contrastarlo con el acta.",
           "tools": [
@@ -876,7 +876,7 @@
             "Navegador / API"
           ],
           "status": "Conforme",
-          "result": "El perfil del aula desactiva el ingreso rápido. La configuración devuelta por el backend confirmó el valor falso y el aula utilizó cuentas con contraseña.",
+          "result": "El perfil del aula desactiva el ingreso rápido. La configuración devuelta por el backend confirmó el valor falso y el aula utilizó cuentas con contraseña. Se revisó si el inicio rápido estaba habilitado. No se compararon dos canales activos de autenticación.",
           "evidence": [
             "CH",
             "demo"

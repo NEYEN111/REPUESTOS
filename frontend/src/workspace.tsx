@@ -32,6 +32,8 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         : <Link className="management-brand" to="/gestion"><span>{config.name}<i>/</i></span><small>ÁREA DE TRABAJO</small></Link>}
       {aula ? <nav aria-label="Evidencias del aula">
         <a href="/auditoria.html"><LayoutDashboard size={18} aria-hidden="true" />Auditoría web</a>
+        <a href="/auditoria.html#mitigaciones"><FileText size={18} aria-hidden="true" />Mitigaciones</a>
+        <a href="/auditoria.html#evidencias"><FileText size={18} aria-hidden="true" />Evidencias</a>
         <NavLink to="/gestion/movimientos"><RotateCcw size={18} aria-hidden="true" />Kardex</NavLink>
         <NavLink to="/gestion/auditoria"><FileText size={18} aria-hidden="true" />Bitácora</NavLink>
       </nav> : <nav aria-label="Gestión de la tienda">

@@ -63,3 +63,11 @@
 .protocol li::marker{font-weight:700;color:#a43a19}
 .detail-card p,.finding-checks li{font-size:14px;line-height:1.55}
 @media(max-width:1050px){.twins{grid-template-columns:minmax(0,1fr)}}
+
+.lab-proof table{border-collapse:collapse;width:100%;text-align:left;font-size:13px}
+.lab-proof th,.lab-proof td{padding:10px;border-bottom:1px solid #dbe3e5}
+.lab-proof th{background:#203640;color:white}
+.lab-proof small{display:block;color:#536773}
+.lab-proof td:last-child{background:#edf8f4;color:#145745}
+.lab-proof h4{margin-bottom:6px}
+@media(max-width:650px){.lab-proof table{font-size:12px}.lab-proof td,.lab-proof th{padding:6px 3px}}

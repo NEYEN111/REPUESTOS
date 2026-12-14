@@ -244,8 +244,99 @@
           ],
           "expected": "Solo el titular obtiene el pedido y su comprobante. El reintento conserva la referencia."
         },
-        "sourceType": "document"
-      }
+        "sourceType": "document",
+        "localProof": {
+          "rows": [
+            [
+              "A01-02",
+              "propiedad",
+              "GET · Consulta del titular",
+              0,
+              "HTTP"
+            ],
+            [
+              "A01-02",
+              "propiedad",
+              "GET · Lista de la segunda cuenta",
+              1,
+              "Lista"
+            ],
+            [
+              "A01-02",
+              "propiedad",
+              "GET · Mismo pedido, segunda cuenta",
+              2,
+              "HTTP"
+            ],
+            [
+              "A01-03",
+              "voucher",
+              "GET · Comprobante del titular",
+              0,
+              "Formato"
+            ],
+            [
+              "A01-03",
+              "voucher",
+              "GET · Comprobante, segunda cuenta",
+              1,
+              "HTTP"
+            ],
+            [
+              "A10-05",
+              "reintento",
+              "POST · Reintento del titular",
+              0,
+              "Mismo pedido"
+            ],
+            [
+              "A10-05",
+              "reintento",
+              "Pedidos tras el reintento",
+              1,
+              "Cantidad"
+            ],
+            [
+              "A10-05",
+              "reintento",
+              "Reserva tras el reintento",
+              2,
+              "Unidades"
+            ],
+            [
+              "A10-05",
+              "reintento-invitado",
+              "POST · Reintento de invitado",
+              null,
+              "Mismo pedido"
+            ]
+          ],
+          "script": "2faf314588054f99a5e48a6dcae77bb3c28b12c740b59bdf0a8f61647fb58d47",
+          "code": "26d3b5a671142935dfe2c31a6f40caf98d0115afed90c6a52687c76731f8206e",
+          "revision": "1fce017",
+          "refs": {
+            "A01-02": {
+              "archivo": "backend/app.py",
+              "linea": 126,
+              "fragmento": "def owner(record,u,token=''):",
+              "sha256": "83dddb4d8c6efac6cf3d0a7ae71260031a7c17b1e414cdd21877a294d171034e"
+            },
+            "A01-03": {
+              "archivo": "backend/app.py",
+              "linea": 274,
+              "fragmento": "def voucher(oid:int,token:str='',u=Depends(current_user)):",
+              "sha256": "83dddb4d8c6efac6cf3d0a7ae71260031a7c17b1e414cdd21877a294d171034e"
+            },
+            "A10-05": {
+              "archivo": "backend/services/orders.py",
+              "linea": 69,
+              "fragmento": "same_guest = user_id is None and prior['user_id'] is None and binding and secrets.compare_digest(prior['retry_context'], binding)",
+              "sha256": "feb990cf7280d64e37c5e081b79b38b6ef01147d802bf7662dc05003f74cacb2"
+            }
+          }
+        }
+      },
+      "area": "Pedidos"
     },
     {
       "id": "H02",
@@ -353,7 +444,8 @@
           "expected": "El ajuste local se acepta y la escritura externa se rechaza. La cookie debe conservar sus atributos sobre HTTPS real."
         },
         "sourceType": "document"
-      }
+      },
+      "area": "Sesiones"
     },
     {
       "id": "H03",
@@ -473,7 +565,8 @@
           "expected": "La página pública responde 200 y las tres rutas de documentación responden 404."
         },
         "sourceType": "document"
-      }
+      },
+      "area": "Configuración"
     },
     {
       "id": "H04",
@@ -628,7 +721,8 @@
             }
           ]
         }
-      }
+      },
+      "area": "Configuración"
     },
     {
       "id": "H05",
@@ -865,7 +959,8 @@
           "expected": "Las versiones corregidas funcionan sin avisos en la consulta registrada. La aprobación remota debe quedar acreditada por separado."
         },
         "sourceType": "document"
-      }
+      },
+      "area": "Dependencias"
     },
     {
       "id": "H06",
@@ -972,7 +1067,8 @@
           "expected": "Se rechaza el alta corta, se usan sales distintas y se actualiza el formato anterior al ingresar."
         },
         "sourceType": "document"
-      }
+      },
+      "area": "Sesiones"
     },
     {
       "id": "H07",
@@ -1093,7 +1189,8 @@
         },
         "recordUrl": "/evidencia.html?hallazgo=H07",
         "sourceType": "capture"
-      }
+      },
+      "area": "Inventario"
     },
     {
       "id": "H08",
@@ -1202,8 +1299,72 @@
           ],
           "expected": "La carga deja el pago en revisión. Solo una decisión válida y autorizada lo confirma."
         },
-        "sourceType": "document"
-      }
+        "sourceType": "document",
+        "localProof": {
+          "rows": [
+            [
+              "A06-03",
+              "estado-pedido",
+              "PUT · Cambio prematuro a preparando",
+              null,
+              "HTTP"
+            ],
+            [
+              "A06-04",
+              "decision-de-pago",
+              "POST · Sin decisión explícita",
+              null,
+              "HTTP"
+            ],
+            [
+              "A06-04",
+              "subida",
+              "POST · Carga de comprobante PNG",
+              0,
+              "HTTP"
+            ],
+            [
+              "A06-04",
+              "subida",
+              "GET · Estado tras la carga",
+              1,
+              "Estado"
+            ],
+            [
+              "A06-04",
+              "pago",
+              "POST · Aprobación autorizada",
+              0,
+              "HTTP"
+            ],
+            [
+              "A06-04",
+              "pago",
+              "GET · Estado tras la aprobación",
+              1,
+              "Estado"
+            ]
+          ],
+          "script": "2faf314588054f99a5e48a6dcae77bb3c28b12c740b59bdf0a8f61647fb58d47",
+          "code": "26d3b5a671142935dfe2c31a6f40caf98d0115afed90c6a52687c76731f8206e",
+          "revision": "1fce017",
+          "refs": {
+            "A06-03": {
+              "archivo": "backend/app.py",
+              "linea": 350,
+              "fragmento": "def status(oid:int,d:dict,u=Depends(staff)):",
+              "sha256": "83dddb4d8c6efac6cf3d0a7ae71260031a7c17b1e414cdd21877a294d171034e"
+            },
+            "A06-04": {
+              "archivo": "backend/app.py",
+              "linea": 344,
+              "fragmento": "def verify_payment(oid:int,d:dict,u=Depends(staff)):",
+              "sha256": "83dddb4d8c6efac6cf3d0a7ae71260031a7c17b1e414cdd21877a294d171034e"
+            }
+          }
+        }
+      },
+      "area": "Pagos"
     },
     {
       "id": "H09",
@@ -1303,7 +1464,8 @@
           "expected": "El texto se rechaza. El PNG admitido se entrega como WebP y deja pendiente la verificación del pago."
         },
         "sourceType": "document"
-      }
+      },
+      "area": "Pagos"
     },
     {
       "id": "H10",
@@ -1422,7 +1584,8 @@
           "expected": "La respuesta pública omite detalles internos, el error inesperado incluye una referencia y la fila inválida se excluye."
         },
         "sourceType": "document"
-      }
+      },
+      "area": "Errores"
     },
     {
       "id": "H11",
@@ -1575,7 +1738,8 @@
         },
         "recordUrl": "/evidencia.html?hallazgo=H11",
         "sourceType": "capture"
-      }
+      },
+      "area": "Bitácora"
     }
   ]
 }

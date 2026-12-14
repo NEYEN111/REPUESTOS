@@ -52,6 +52,14 @@
             ],
             "cumple": true
           }
+        },
+        {
+          "name": "reintento-invitado",
+          "record": {
+            "observado": true,
+            "esperado": true,
+            "cumple": true
+          }
         }
       ]
     },
@@ -132,7 +140,7 @@
       "sha256": "aacab0a82081b0a0608f8ce9f5bdef68aec719eb9198644e4b65bef01a7bcfc0",
       "controls": [
         {
-          "name": "decision-de-pago",
+          "name": "estado-pedido",
           "record": {
             "observado": 400,
             "esperado": 400,
@@ -140,7 +148,7 @@
           }
         },
         {
-          "name": "estado-pedido",
+          "name": "decision-de-pago",
           "record": {
             "observado": 400,
             "esperado": 400,

@@ -32,7 +32,7 @@
       <section id="overview" aria-label="Resumen del dictamen"></section>
       <nav class="views" aria-label="Secciones de auditoría">
         <a href="#hallazgos">Hallazgos</a><a href="#seguimiento">Seguimiento <span id="count"></span></a>
-        <a href="#trazabilidad">Trazabilidad</a><a href="#evidencias">Evidencias</a><a href="#herramientas">Herramientas</a><a href="#metodo">Alcance y metodología</a><a href="#fuentes">Antecedentes y referencias</a>
+        <a href="#mitigaciones">Mitigaciones</a><a href="#trazabilidad">Trazabilidad</a><a href="#evidencias">Evidencias</a><a href="#herramientas">Herramientas</a><a href="#metodo">Alcance</a>
       </nav>
       <section id="hallazgos" class="view">
         <details id="analytics"><summary>Distribución por severidad, resultado y categoría</summary>
@@ -40,6 +40,7 @@
         </details>
         <div class="filters">
           <input id="search" type="search" aria-label="Buscar hallazgos" placeholder="Buscar por riesgo, ID, caso o herramienta">
+          <select id="area" aria-label="Área"><option value="">Todas las áreas</option></select>
           <select id="severity" aria-label="Severidad"><option value="">Toda severidad</option><option>Alta</option><option>Media</option><option>Baja</option></select>
           <select id="state" aria-label="Estado"><option value="">Todos los estados</option><option value="closed">Corregido</option><option value="partial">Verificación parcial</option></select>
           <span id="total" role="status"></span>
@@ -50,9 +51,14 @@
         </table></div>
         <p class="note">Cierre local por hallazgo según sus controles vinculados. Una verificación parcial indica que falta evidencia para confirmar el cierre completo.</p>
       </section>
+      <section id="mitigaciones" class="view" hidden>
+        <div class="filters"><h2>Mitigaciones</h2><select id="closure" aria-label="Estado de la mitigación"><option value="">Todos los estados</option><option value="partial">Verificación parcial</option><option value="closed">Corregido</option></select><span id="mit-count" role="status"></span></div>
+        <p class="note">Fecha del último registro local disponible en cada ficha, en hora de Lima. El estado depende de los controles asociados.</p>
+        <div class="table-wrap"><table><thead><tr><th>Hallazgo</th><th>Causa raíz</th><th>Cambio aplicado</th><th>Estado local</th><th>Último registro</th></tr></thead><tbody id="mit-rows"></tbody></table></div>
+      </section>
       <section id="trazabilidad" class="view" hidden>
         <h2>Matriz de trazabilidad</h2>
-        <p id="trace-summary"></p>
+        <p>OWASP Top 10 clasifica el riesgo. WSTG orienta la verificación. Varios controles pueden corresponder al mismo hallazgo.</p><p id="trace-summary"></p>
         <details class="legend"><summary>Interpretación de los resultados</summary>
           <p><b>Conforme</b> equivale a «No vulnerable» en el escenario verificado. <b>Vulnerable</b> indica que se confirmó el fallo. <b>No aplica</b> identifica una condición ausente del alcance. <b>Parcial</b> requiere evidencia adicional para emitir el dictamen.</p>
         </details>
@@ -90,12 +96,7 @@
         <ul><li><a href="/evaluacion.html?case=A02-05">ZAP · A02-05</a> — comparación pasiva de las cabeceras que restringen la inserción en marcos.</li>
         <li><a href="/evaluacion.html?case=A01-01">Burp Suite · A01-01</a> — registro del rechazo HTTP 403 al cliente. La comprobación funcional contrastó el saldo, las reservas y el kardex.</li>
         <li><a href="/hallazgos.html?hallazgo=H08">Python y revisión de código · H08</a> — validación de la decisión de pago y sus cambios de estado.</li></ul>
-        <h2>Conclusiones</h2>
-        <p>Los dos hallazgos de severidad alta afectaban la <a href="/hallazgos.html?hallazgo=H01&amp;vista=mitigacion">titularidad de los pedidos (H01)</a> y el <a href="/hallazgos.html?hallazgo=H08&amp;vista=mitigacion">proceso de pago (H08)</a>. En la revisión posterior, el titular obtuvo acceso a su pedido y la otra cuenta recibió un rechazo. Una decisión de pago incompleta también se rechazó. La bitácora vinculó alertas y eventos, y la verificación del inventario confirmó que el intento denegado conservó el saldo.</p>
-        <p>El dictamen se limita a los casos registrados. Quedan pendientes la verificación de la cookie sobre TLS y la aprobación independiente del flujo de compilación. <a href="#seguimiento">Consultar criterios de cierre</a></p>
-      </section>
-      <section id="fuentes" class="view prose" hidden>
-        <h2>Antecedentes nacionales</h2>
+        <details><summary>Fuentes y antecedentes</summary>        <h2>Antecedentes nacionales</h2>
         <p>Canchari Gutiérrez (2014) estudió riesgos del desarrollo web en Ayacucho. Su enfoque respalda documentar el objetivo de cada prueba. Canahuire Chambi (2020) abordó privilegios y registro de resultados, vinculados en RODA con la trazabilidad de las decisiones. Chang del Carpio (2023) relacionó las técnicas OWASP con controles del código.</p>
         <h2>Antecedentes internacionales</h2>
         <p>Doupé et al. (2010) documentaron límites de los escáneres web. En RODA se contrastaron las respuestas con el estado de los datos. Chavarría Fernández (2026) estudió pruebas dinámicas con ZAP, herramienta empleada en la revisión pasiva de cabeceras.</p>
@@ -112,6 +113,7 @@
           <p>Scarfone, K., Souppaya, M., Cody, A., &amp; Orebaugh, A. (2008). <i>Technical guide to information security testing and assessment</i> (NIST SP 800-115). National Institute of Standards and Technology. <a href="https://doi.org/10.6028/NIST.SP.800-115">https://doi.org/10.6028/NIST.SP.800-115</a></p>
           <p>ZAP. (s. f.). <i>Passive Scanner Add-on</i>. <a href="https://www.zaproxy.org/docs/desktop/addons/passive-scanner/">https://www.zaproxy.org/docs/desktop/addons/passive-scanner/</a></p>
         </div>
+        </details>
       </section>
     </div>
     <noscript>La consulta de los registros requiere JavaScript.</noscript>

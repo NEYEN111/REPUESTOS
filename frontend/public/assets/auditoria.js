@@ -60,13 +60,13 @@ function drawRegister(findings) {
   const query = normalize(byId('search').value.trim());
   const severity = byId('severity').value;
   const status = byId('state').value;
-  const visible = findings.filter(f => (!severity || f.severity === severity) && (!status || f.state === status) &&
+  const visible = findings.filter(f => (!byId('area').value || f.area===byId('area').value) && (!severity || f.severity === severity) && (!status || f.state === status) &&
     normalize([f.id,f.title,f.cause,f.mitigation,measures[f.id],...f.categories,...f.tools,...f.cases.flatMap(c => [c.id,c.wstg,'WSTG-'+c.wstg])].join(' ')).includes(query));
   byId('total').textContent = visible.length + ' de ' + findings.length + ' hallazgos';
   const rows = visible.map(f => {
     const row = node('tr');
     const name = node('td');
-    name.append(link(f.title,findingUrl(f.id)),node('small',measures[f.id] || f.mitigation));
+    name.append(node('small',f.area,'area-tag'),link(f.title,findingUrl(f.id)),node('small',measures[f.id] || f.mitigation));
     const priority = node('td');
     priority.append(node('span',f.severity,'severity severity--'+f.severity));
     const state = node('td');
@@ -206,6 +206,7 @@ function buildTrace(groups,findings,tools) {
   }
   chart('Hallazgos por severidad',['Alta','Media','Baja'].map(s=>[s,s,findings.filter(f=>f.severity===s).length]),findings.length,s=>{
     byId('search').value='';
+    byId('area').value='';
     byId('state').value='';
     byId('severity').value=s;
     if(location.hash==='#corregidos') history.replaceState(null,'','#hallazgos');
@@ -236,6 +237,7 @@ function buildTrace(groups,findings,tools) {
     preview.append(img);
     const filter=link('Filtrar matriz →','#trazabilidad');
     filter.addEventListener('click',()=>filterBy('',name));
+    filter.textContent='Ver controles ('+tools.find(t=>t.name===name).caseCount+') →';
     box.append(preview,node('small',name),node('h3',title),node('p',description),link(id,caseUrl(id)),proofLink(finding,'evidencia','Evidencia'),filter);
     byId('methods').append(box);
   }
@@ -257,14 +259,35 @@ async function start() {
       return {...f,state:closed?'closed':'partial'};
     });
     const rank = ['Crítica','Alta','Media','Baja'];
-    findings.sort((a,b)=>rank.indexOf(a.severity)-rank.indexOf(b.severity));
+    findings.sort((a,b)=>Number(b.state==='partial')-Number(a.state==='partial') || rank.indexOf(a.severity)-rank.indexOf(b.severity));
+    for (const area of [...new Set(findings.map(f=>f.area))].sort()) byId('area').add(new Option(area,area));
+    const drawMitigations=()=>{
+      const selected=byId('closure').value;
+      const rows=findings.filter(f=>!selected||f.state===selected).map(f=>{
+        const tr=node('tr');
+        const first=node('td'), change=node('td'), state=node('td'), last=node('td');
+        first.append(link(f.id,findingUrl(f.id)),node('small',f.title));
+        change.append(node('p',f.mitigation),proofLink(f.id,'mitigacion','Antes y después'));
+        state.append(node('span',f.state==='closed'?'Corregido':'Verificación parcial','state '+f.state));
+        const times=[f.review.before,f.review.after,f.review.current].map(v=>Date.parse(v?.recordedAt)).filter(Number.isFinite);
+        const date=times.length ? new Date(Math.max(...times)).toLocaleDateString('es-PE',{timeZone:'America/Lima'}) : 'Sin fecha';
+        last.append(node('p',date),proofLink(f.id,'evidencia','Evidencia'));
+        tr.append(first,node('td',f.cause),change,state,last);
+        return tr;
+      });
+      byId('mit-rows').replaceChildren(...rows);
+      byId('mit-count').textContent=rows.length+' de '+findings.length;
+    };
+    byId('closure').onchange=drawMitigations;
+    drawMitigations();
     overview(findings,cases,pending);
     buildTrace(matrix.categories,findings,register.tools);
     followUp(pending);
     gallery(findings);
     byId('type').onchange = () => gallery(findings);
     function selectView() {
-      const key = location.hash.slice(1);
+      const key = location.hash==='#fuentes'?'metodo':location.hash.slice(1);
+      if(location.hash==='#fuentes') document.querySelector('#metodo details').open=true;
       if (findings.some(f => f.id === key)) {
         location.replace(findingUrl(key));
         return;
@@ -279,6 +302,7 @@ async function start() {
       if (active.id === 'hallazgos') {
         byId('state').value = key === 'corregidos' ? 'closed' : '';
         byId('search').value = '';
+        byId('area').value='';
         byId('severity').value = '';
         drawRegister(findings);
       }
